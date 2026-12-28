@@ -1,0 +1,16 @@
+id: m5stack_stackchan_k151
+name: M5StackChan AI デスクトップロボット（スタックチャン）
+category: product
+
+# 公式寸法図より。幅 54 × 奥行き 61.5 × 高さ 70.5
+size: [54.0, 61.5, 70.5]
+mount_holes: []
+hole_dia: 0.0
+
+confidence: datasheet
+source: https://docs.m5stack.com/ja/StackChan
+note: >
+  型番 K151、約 187 g。CoreS3 を組み込んだ完成品で、コントローラは付属しない。
+  サーボ 2 個（水平 360° 連続回転、垂直 90°）、550 mAh バッテリー、RGB LED 12 個、
+  赤外線送受信機、3 ゾーンタッチパネル、NFC を搭載。電源とデータ転送は USB Type-C。
+  購入先: スイッチサイエンス 11129（https://ssci.to/11129）

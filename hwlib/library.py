@@ -22,6 +22,7 @@ PARTS_DIR = Path(__file__).resolve().parent.parent / "parts"
 
 # カテゴリ。カタログはこの順に並べる。
 CATEGORIES = {
+    "product": "完成品",
     "actuator": "アクチュエータ",
     "fastener": "ネジ",
     "board": "マイコン",
