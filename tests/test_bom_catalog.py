@@ -63,8 +63,8 @@ def test_connector_fit_check():
         id="c", name="c", category="board", size=(50.0, 40.0, 10.0),
         confidence="user_provided",
     )
-    assert connector_fits(component, Connector("ok", (0, 0, 0), (8.0, 3.0), "-y"))
-    assert not connector_fits(component, Connector("ng", (0, 0, 0), (48.0, 48.0), "-y"))
+    assert connector_fits(component, Connector("ok", (0, 0, 0), (8.0, 3.0), "-y", "drawing"))
+    assert not connector_fits(component, Connector("ng", (0, 0, 0), (48.0, 48.0), "-y", "drawing"))
 
 
 def test_every_part_has_a_drawing():
@@ -72,7 +72,7 @@ def test_every_part_has_a_drawing():
     for part_id, component in load_parts().items():
         drawing = draw(component)
         assert drawing.svg.startswith("<svg"), f"{part_id}: 図が生成されていない"
-        assert drawing.kind in {"実形状", "外形近似", "略図"}
+        assert drawing.kind == "形状モデル", f"{part_id}: 直方体の近似のままになっている"
 
 
 def test_every_part_is_listed_under_its_category():
@@ -84,9 +84,27 @@ def test_every_part_is_listed_under_its_category():
     for part_id, component in parts.items():
         assert html.count(f'id="part--{part_id}"') == 1
         assert f'id="part--{part_id}"' in sections[component.category]
+        for item in component.check:
+            assert item in html, f"{part_id}: 要確認が載っていない"
 
 
 def test_catalog_writes_file(tmp_path):
     text = build_catalog(tmp_path / "catalog.html").read_text(encoding="utf-8")
     assert text.startswith("<!doctype html>")
     assert "<title>部品表</title>" in text
+
+
+def test_connector_marks_follow_shape_origin():
+    """形状モデルの原点が角でない部品でも、コネクタの印が部品の面に乗ること。"""
+    from hwlib.bom_catalog import connector_marks
+    from hwlib.library import load_shape
+
+    for component in load_parts().values():
+        if not component.connectors:
+            continue
+        part = load_shape(component.shape)()
+        box = part.bounding_box()
+        for mark in connector_marks(component, part):
+            for value, axis in zip(mark.pos, "XYZ"):
+                low, high = getattr(box.min, axis), getattr(box.max, axis)
+                assert low - 0.01 <= value <= high + 0.01, f"{component.id}: {mark.label}"

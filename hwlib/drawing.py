@@ -57,12 +57,16 @@ Polyline = list[tuple[float, float]]
 
 
 def _sample(edge: Edge, segments: int = 48) -> Polyline:
-    """稜線を折れ線に離散化する。直線は 2 点、曲線は分割して近似する。"""
-    if edge.geom_type == GeomType.LINE:
-        params = [0.0, 1.0]
-    else:
-        params = [i / segments for i in range(segments + 1)]
-    return [(p.X, p.Y) for p in edge.positions(params)]
+    """稜線を折れ線にする。直線は両端だけ、曲線は細かく刻む。
+
+    投影すると長さがほぼ 0 になる線があり、弧長で刻むと計算できない。
+    曲線のパラメータを等分して点を取る。
+    """
+    curve = edge.geom_adaptor()
+    first, last = curve.FirstParameter(), curve.LastParameter()
+    count = 1 if edge.geom_type == GeomType.LINE else segments
+    points = [curve.Value(first + (last - first) * i / count) for i in range(count + 1)]
+    return [(p.X(), p.Y()) for p in points]
 
 
 def _to_polylines(edges: Iterable[Edge], du: float, dv: float) -> list[Polyline]:
@@ -209,8 +213,8 @@ _FACE_VIEW = {"+x": "right", "-x": "right", "+y": "front", "-y": "front",
 def three_view_svg(
     part: Part,
     *,
-    width: float = 560.0,
-    max_height: float = 360.0,
+    width: float = 640.0,
+    max_height: float = 460.0,
     max_scale: float = 14.0,
     marks: Sequence[Mark] = (),
 ) -> str:
@@ -312,50 +316,151 @@ def three_view_svg(
     return "".join(out)
 
 
-# --- 締結部品（ネジ）の略図 ---------------------------------------------
+# --- ネジ穴の位置図 -------------------------------------------------------
 
 
-def fastener_svg(nominal: float, length: float, *, max_width: float = 560.0) -> str:
-    """ネジの側面略図。呼び径と長さ（首下）を寸法で示す。
+def hole_svg(
+    part: Part,
+    view_key: str,
+    holes: Sequence[tuple[str, float, float, float]],
+    *,
+    offset: tuple[float, float] = (0.0, 0.0),
+    size: tuple[float, float] | None = None,
+    from_below: bool = False,
+) -> str:
+    """1 つの図にネジ穴の座標を入れる。holes は (記号, 横, 縦, 穴径)。
 
-    ネジは回転対称なので三面図にしても情報が増えない。頭の形・ねじ山は
-    製品によるため、規格品の呼び径と首下長さだけを図示する略図とする。
+    座標は累進寸法で示す。原点は、その図で見た外形の左下の角から offset だけ
+    内側の点（端子が原点より外へ出ている部品で使う）。size は寸法を入れる外形。
+    from_below は底面だけに穴がある部品用で、底面の形を上から透視した向きで描く。
     """
-    height = 150.0
-    head_d = nominal * 1.9
-    head_h = nominal * 0.7
-    # 横は枠に収める。縦は頭の径が図からはみ出さないように抑える
-    scale = min((max_width - 180) / max(length + head_h, 1.0), 80.0 / head_d, 26.0)
+    view = next(v for v in VIEWS if v.key == view_key)
+    if from_below:
+        view = View("bottom", "底面を上から透視", (0, 0, -1), (0, 1, 0), "X", "Y")
+    u_name, v_name = {"top": "XY", "front": "XZ", "right": "YZ"}[view_key]
+    bbox = part.bounding_box()
+    u0, v0 = getattr(bbox.min, u_name), getattr(bbox.min, v_name)
+    full_w, full_d = getattr(bbox.size, u_name), getattr(bbox.size, v_name)
+    w, d = size or (full_w, full_d)
+    u0, v0 = u0 + offset[0], v0 + offset[1]
+    scale = min(420.0 / full_w, 480.0 / full_d)
+    left, top = 100.0 + offset[0] * scale, 30.0 + (full_d - offset[1] - d) * scale
+    base = top + d * scale
+    width = 100.0 + full_w * scale + 40
+    height = base + offset[1] * scale + 84
 
-    axis_y = 62.0
-    x_head = 80.0
-    x_neck = x_head + head_h * scale
-    x_tip = x_neck + length * scale
-    width = max(x_tip + 96, 320.0)
+    def at(x: float, y: float) -> tuple[float, float]:
+        return left + x * scale, base - y * scale
 
-    shaft_half = nominal * scale / 2
-    head_half = head_d * scale / 2
-
-    parts = [
+    out = [
         f'<svg class="tv" viewBox="0 0 {width:.0f} {height:.0f}" width="{width:.0f}" '
         f'height="{height:.0f}" xmlns="http://www.w3.org/2000/svg" role="img">',
-        # 頭（なべ頭を想定した角丸）
-        f'<rect class="edge fill" x="{x_head:.2f}" y="{axis_y - head_half:.2f}" '
-        f'width="{head_h * scale:.2f}" height="{head_half * 2:.2f}" '
-        f'rx="{min(head_h * scale * 0.55, head_half * 0.35):.2f}"/>',
-        # 軸部（首下）
-        f'<rect class="edge fill" x="{x_neck:.2f}" y="{axis_y - shaft_half:.2f}" '
-        f'width="{length * scale:.2f}" height="{shaft_half * 2:.2f}"/>',
-        # 中心線
-        f'<line class="center" x1="{x_head - 14:.2f}" y1="{axis_y:.2f}" '
-        f'x2="{x_tip + 14:.2f}" y2="{axis_y:.2f}"/>',
-        _dim_horizontal(x_neck, x_tip, axis_y + shaft_half + 34, axis_y + shaft_half,
-                        f"L {_fmt(length)}（首下）"),
-        _dim_vertical(axis_y - shaft_half, axis_y + shaft_half, x_tip + 34, x_tip,
-                      f"φ{_fmt(nominal)}"),
-        f'<text class="viewlabel" x="16" y="{axis_y - 26:.2f}">側面図</text>',
-        f'<text class="note" x="16" y="{height - 14:.2f}">'
-        f'頭の形・ねじ山は略図（製品による）</text>',
+        f'<text class="viewlabel" x="{left:.2f}" y="{top - 12:.2f}">ネジ穴の位置（{view.label}、mm）</text>',
+    ]
+    visible, _ = project_view(part, view)
+    middle = getattr(bbox.center(), u_name)
+    for polyline in visible:
+        if from_below:     # 下から見た図は左右が逆なので、上から見た向きに戻す
+            polyline = [(2 * middle - u, v) for u, v in polyline]
+        points = [at(u - u0, v - v0) for u, v in polyline]
+        out.append(f'<path class="edge" d="{_path(points)}"/>')
+
+    # 累進寸法: 横は下側、縦は左側。原点の 0 と外形も入れる。
+    # 数字が重なる間隔のときは、1 段外側へずらす
+    previous, row = -1e9, 0
+    for x in sorted({0.0, round(w, 2), *(h[1] for h in holes)}):
+        px = at(x, 0)[0]
+        row = 1 - row if px - previous < 34 else 0
+        previous = px
+        low = min([h[2] for h in holes if h[1] == x], default=0.0)
+        y_text = base + offset[1] * scale + 29 + 14 * row
+        out.append(f'<line class="ext" x1="{px:.2f}" y1="{at(0, low)[1]:.2f}" '
+                   f'x2="{px:.2f}" y2="{y_text - 12:.2f}"/>')
+        out.append(f'<text class="dimtext" x="{px:.2f}" y="{y_text:.2f}" '
+                   f'text-anchor="middle">{_fmt(x)}</text>')
+    previous, row = 1e9, 0
+    for y in sorted({0.0, round(d, 2), *(h[2] for h in holes)}):
+        py = at(0, y)[1]
+        row = 1 - row if previous - py < 12 else 0
+        previous = py
+        near = min([h[1] for h in holes if h[2] == y], default=0.0)
+        x_text = 80 - 34 * row
+        out.append(f'<line class="ext" x1="{at(near, 0)[0]:.2f}" y1="{py:.2f}" '
+                   f'x2="{x_text + 4:.2f}" y2="{py:.2f}"/>')
+        out.append(f'<text class="dimtext" x="{x_text:.2f}" y="{py + 4:.2f}" '
+                   f'text-anchor="end">{_fmt(y)}</text>')
+    out.append(f'<text class="dimtext" x="{left + w * scale / 2:.2f}" y="{base + offset[1] * scale + 60:.2f}" '
+               f'text-anchor="middle">{u_name} →</text>')
+    out.append(f'<text class="dimtext" x="14" y="{top + d * scale / 2:.2f}">{v_name} ↑</text>')
+
+    # 記号は穴の左右（部品の中央寄りを優先）か上下のうち、他と重ならない所に置く
+    taken = [(at(x, y)[0] - dia / 2 * scale, at(x, y)[1] - dia / 2 * scale,
+              at(x, y)[0] + dia / 2 * scale, at(x, y)[1] + dia / 2 * scale)
+             for _, x, y, dia in holes]
+    for label, x, y, dia in holes:
+        px, py = at(x, y)
+        r = dia / 2 * scale
+        out.append(f'<circle class="holemark" cx="{px:.2f}" cy="{py:.2f}" r="{r + 2:.2f}"/>')
+        tw, side = 7.5 * len(label), 1 if x < w / 2 else -1
+        spots = [(px + s * (r + 6 + tw / 2), py - 5) for s in (side, -side)]
+        spots += [(px, py - r - 7), (px, py + r + 16)]
+
+        def free(spot: tuple[float, float]) -> bool:
+            sx, sy = spot
+            return all(sx + tw / 2 <= a or sx - tw / 2 >= c or sy + 2 <= b or sy - 11 >= e
+                       for a, b, c, e in taken)
+
+        tx, ty = next(filter(free, spots), spots[0])
+        taken.append((tx - tw / 2, ty - 11, tx + tw / 2, ty + 2))
+        out.append(f'<text class="holelabel" x="{tx:.2f}" y="{ty:.2f}" '
+                   f'text-anchor="middle">{_esc(label)}</text>')
+    out.append(f'<circle class="marknum" cx="{left:.2f}" cy="{base:.2f}" r="3.5"/>')
+    out.append(f'<text class="note" x="{left:.2f}" y="{height - 6:.2f}">'
+               f'青い点が原点 (0, 0)</text>')
+    out.append("</svg>")
+    return "".join(out)
+
+
+# --- ネジ ---------------------------------------------------------------
+
+
+def screw_svg(part: Part, nominal: float, length: float) -> str:
+    """ネジの側面図と、頭側から見た右側面図。
+
+    part は軸 = X、首下の面が X=0、頭が +X のソリッド（parts/screws.py）。
+    """
+    bbox = part.bounding_box()
+    head_h, head_r = bbox.max.X, bbox.max.Z
+    scale = min(300.0 / (length + head_h), 150.0 / (2 * head_r))
+    left, top = PAD_LEFT, PAD_TOP
+    axis_y = top + head_r * scale
+    neck = left + length * scale
+    right = neck + head_h * scale + GAP + 30
+    end_x = right + head_r * scale
+    width, height = end_x + head_r * scale + 70, top + 2 * head_r * scale + 62
+
+    out = [
+        f'<svg class="tv" viewBox="0 0 {width:.0f} {height:.0f}" width="{width:.0f}" '
+        f'height="{height:.0f}" xmlns="http://www.w3.org/2000/svg" role="img">'
+    ]
+    for view, origin in ((VIEWS[1], neck), (VIEWS[2], end_x)):
+        visible, hidden = project_view(part, view)
+        for css, polylines in (("hidden", hidden), ("edge", visible)):
+            for polyline in polylines:
+                points = [(origin + u * scale, axis_y - v * scale) for u, v in polyline]
+                out.append(f'<path class="{css}" d="{_path(points)}"/>')
+    shaft, base = nominal / 2 * scale, axis_y + head_r * scale
+    out += [
+        f'<line class="center" x1="{left - 12:.2f}" y1="{axis_y:.2f}" '
+        f'x2="{neck + head_h * scale + 12:.2f}" y2="{axis_y:.2f}"/>',
+        f'<line class="center" x1="{end_x:.2f}" y1="{top - 4:.2f}" x2="{end_x:.2f}" '
+        f'y2="{base + 4:.2f}"/>',
+        _dim_horizontal(left, neck, base + 22, axis_y + shaft, f"L {_fmt(length)}（首下）"),
+        _dim_vertical(axis_y - shaft, axis_y + shaft, left - 20, left, f"φ{_fmt(nominal)}"),
+        _dim_vertical(top, base, end_x + head_r * scale + 30, end_x, f"φ{_fmt(2 * head_r)}"),
+        f'<text class="viewlabel" x="{left:.2f}" y="{top - 7:.2f}">正面図</text>',
+        f'<text class="viewlabel" x="{right:.2f}" y="{top - 7:.2f}">右側面図</text>',
+        _scale_bar(left, height - 12, scale),
         "</svg>",
     ]
-    return "".join(parts)
+    return "".join(out)

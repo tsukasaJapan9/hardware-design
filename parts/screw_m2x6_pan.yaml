@@ -3,11 +3,13 @@ name: M2 × 6 なべ小ねじ（DYNAMIXEL XL330 付属）
 category: fastener
 
 size: [2.0, 2.0, 6.0]
-mount_holes: []
-hole_dia: 0.0
 
 confidence: datasheet
 source: https://emanual.robotis.com/docs/en/dxl/x/xl330-m288/
+shape: parts.screws:m2x6_pan
+shape_basis: 呼び径と首下長さは登録値。頭は標準のなべ頭、ねじ山は模式
+check:
+  - 頭の径と高さ（図は標準のなべ頭を仮定）
 note: >
   XL330 に付属する出力ホーン締結用のネジ。ホーンへのねじ込みは DP3.0 Max で、
   M2x8 以上を入れるとサーボ内部を破損する。頭を座ぐりに沈めて軸方向の

@@ -1,0 +1,58 @@
+"""ネジの形状モデル。
+
+呼び径と首下長さは部品データの値。頭は十字穴つきなべ頭として JIS の標準寸法で描く。
+ねじ山はらせんではなく等間隔の溝で表し、ピッチはタッピングネジで概略の値。
+
+座標系: 軸 = X。首下の面が X=0、ねじ部は -X、頭は +X。
+"""
+
+from __future__ import annotations
+
+from build123d import Align, Axis, Cone, Cylinder, Part, Pos, Rot, fillet
+
+from parts._solid import cross
+
+# 呼び径: (頭の径, 頭の高さ, 十字穴の幅)
+PAN_HEAD = {2.0: (3.5, 1.3, 2.0), 2.6: (4.5, 1.7, 2.6), 3.0: (5.5, 2.0, 3.0)}
+_MIN = (Align.CENTER, Align.CENTER, Align.MIN)
+
+
+def _pan(nominal: float, length: float, pitch: float, *, tapping: bool) -> Part:
+    head_d, head_h, slot = PAN_HEAD[nominal]
+    head = Cylinder(head_d / 2, head_h, align=_MIN)
+    head = fillet(head.faces().sort_by(Axis.Z)[-1].edges(), head_h * 0.6)
+
+    # ねじ部: 山と谷の円すい台を交互に積む。+Z が頭側
+    r, root = nominal / 2, nominal / 2 - 0.3 * min(pitch, 0.8)
+    tip = nominal * 0.6 if tapping else 0.2
+    turns = max(1, int((length - tip) / pitch))
+    step = (length - tip) / turns
+    screw = head
+    for i in range(turns):
+        z = -step * (i + 1)
+        screw += Pos(0, 0, z) * Cone(root, r, step / 2, align=_MIN)
+        screw += Pos(0, 0, z + step / 2) * Cone(r, root, step / 2, align=_MIN)
+    end = root * (0.45 if tapping else 0.85)
+    screw += Pos(0, 0, -length) * Cone(end, root, tip, align=_MIN)
+    screw -= cross("z", 0, 0, slot, slot * 0.28, head_h * 0.35, head_h)
+    return Rot(0, 90, 0) * screw
+
+
+def m2x6_pan() -> Part:
+    return _pan(2.0, 6.0, 0.4, tapping=False)
+
+
+def m2x6_tapping() -> Part:
+    return _pan(2.0, 6.0, 0.8, tapping=True)
+
+
+def m2_6x8_tapping() -> Part:
+    return _pan(2.6, 8.0, 0.9, tapping=True)
+
+
+def m3x10_tapping() -> Part:
+    return _pan(3.0, 10.0, 1.1, tapping=True)
+
+
+def m3x8_tapping() -> Part:
+    return _pan(3.0, 8.0, 1.1, tapping=True)

@@ -3,10 +3,12 @@ name: M2 × 6 タッピングネジ
 category: fastener
 
 size: [2.0, 2.0, 6.0]
-mount_holes: []
-hole_dia: 0.0
 
 confidence: user_provided
+shape: parts.screws:m2x6_tapping
+shape_basis: 呼び径と首下長さは登録値。頭は標準のなべ頭、ねじ山は模式
+check:
+  - 頭の形、径、高さと、ねじ山の外径（図の頭は標準のなべ頭を仮定）
 note: >
   サーボのケース固定・ホーン締結に使う M2 タッピング。下穴径・必要ねじ込み深さの目安は
   下穴 φ1.6、ねじ込み 4.0 以上。

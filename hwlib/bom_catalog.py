@@ -3,11 +3,10 @@
 `parts/*.yaml` を読み、カテゴリごとの一覧と三面図つきのカードを 1 枚の HTML にまとめる。
 
 図は部品の形状を build123d で投影したもの（hwlib.drawing）。形状の出所は
-3 通りあり、カードに明示する。
+2 通りあり、カードに明示する。
 
-  実形状     shape: が指す実形状モデル（図面・実測・設計値に基づく）
-  外形近似   size から作った直方体。取付穴があれば穴も開ける
-  略図       ネジ。呼び径と首下長さだけを図示する
+  形状モデル shape: が指すソリッド。何に基づくかは shape_basis: に書く
+  外形近似   size から作った直方体
 
 使い方:
     uv run python -m hwlib.bom_catalog              # docs/bom_catalog.html に出力
@@ -22,10 +21,8 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from build123d import Align, Cylinder, Part, Pos
-
-from hwlib.drawing import Mark, fastener_svg, three_view_svg
-from hwlib.library import CATEGORIES, CONFIDENCE, Component, Connector, load_parts, load_shape
+from hwlib.drawing import Mark, hole_svg, screw_svg, three_view_svg
+from hwlib.library import BASIS, CATEGORIES, CONFIDENCE, Component, Connector, load_parts, load_shape
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_OUT = ROOT / "docs" / "bom_catalog.html"
@@ -64,30 +61,14 @@ class Drawing:
     """1 部品ぶんの図と、その図が何に基づくか。
 
     outline は図に描かれた外形 (W, D, H)。部品の size と一致しないことがある
-    （実形状モデルが size の直方体に入らない突起を持つ場合など）ため、
+    （形状モデルが size の直方体に入らない突起を持つ場合など）ため、
     食い違うときはカードに両方を出して読み手が誤解しないようにする。
     """
 
     svg: str
-    kind: str  # "実形状" / "外形近似" / "略図"
+    kind: str  # "形状モデル" / "外形近似"
     basis: str
     outline: tuple[float, float, float] | None = None
-
-
-def mock_with_holes(component: Component) -> Part:
-    """外形直方体。取付穴が分かっていれば Z 方向に開けておく。
-
-    穴を実際に開けるのは、投影がそのまま平面図の円・正面図の破線になるため。
-    図に手で描き足すより形状と図が食い違わない。
-    """
-    part = component.mock()
-    if component.mount_holes and component.hole_dia > 0:
-        _, _, h = component.size
-        for x, y in component.mount_holes:
-            part -= Pos(x, y, 0) * Cylinder(
-                component.hole_dia / 2, h, align=(Align.CENTER, Align.CENTER, Align.MIN)
-            )
-    return part
 
 
 def face_extent(component: Component, face: str) -> tuple[float, float]:
@@ -107,34 +88,33 @@ def connector_fits(component: Component, connector: Connector) -> bool:
     return cw <= fw + 1e-6 and ch <= fh + 1e-6
 
 
+def connector_marks(component: Component, part) -> list[Mark]:
+    """コネクタの印。部品データの座標を、形状モデルの座標に直す。"""
+    low = part.bounding_box().min
+    base = [getattr(low, axis) + o for axis, o in zip("XYZ", component.origin)]
+    return [
+        Mark(label=c.name, face=c.face, pos=tuple(p + b for p, b in zip(c.pos, base)),
+             size=c.size, outline=connector_fits(component, c))
+        for c in component.connectors
+    ]
+
+
 def draw(component: Component) -> Drawing:
-    """部品 1 点の図を作る。実形状 → ネジの略図 → 外形近似 の順に選ぶ。"""
+    """部品 1 点の図を作る。形状モデルがあればそれを、無ければ size の直方体を描く。"""
     if component.shape:
         part = load_shape(component.shape)()
+        if component.category == "fastener":
+            nominal, _, length = component.size
+            return Drawing(screw_svg(part, nominal, length), "形状モデル", component.shape_basis)
         size = part.bounding_box().size
         return Drawing(
-            three_view_svg(part), "実形状",
-            "図面・実測・設計値から作った形状",
+            three_view_svg(part, marks=connector_marks(component, part)), "形状モデル", component.shape_basis,
             (size.X, size.Y, size.Z),
         )
 
-    if component.category == "fastener":
-        nominal, _, length = component.size
-        return Drawing(
-            fastener_svg(nominal, length),
-            "略図",
-            "呼び径と首下長さのみ（size より）",
-        )
-
-    marks = [
-        Mark(label=c.name, face=c.face, pos=c.pos, size=c.size,
-             outline=connector_fits(component, c))
-        for c in component.connectors
-    ]
-    basis = "size から作った直方体"
-    if component.mount_holes and component.hole_dia > 0:
-        basis += f"＋取付穴 φ{fmt(component.hole_dia)} × {len(component.mount_holes)}"
-    return Drawing(three_view_svg(mock_with_holes(component), marks=marks), "外形近似", basis)
+    part = component.mock()
+    return Drawing(three_view_svg(part, marks=connector_marks(component, part)),
+                   "外形近似", "size から作った直方体")
 
 
 # --- HTML ---------------------------------------------------------------
@@ -143,6 +123,21 @@ def draw(component: Component) -> Drawing:
 def confidence_badge(component: Component) -> str:
     tone = "warn" if component.confidence == "provisional" else "ok"
     return f'<span class="badge {tone}">{CONFIDENCE_LABEL[component.confidence]}</span>'
+
+
+def basis_badge(basis: str) -> str:
+    if basis == "read":
+        return '<span class="badge warn">要確認・読み取り値</span>'
+    return f'<span class="badge ok">{BASIS[basis]}</span>'
+
+
+def check_html(component: Component) -> str:
+    """要確認の項目。設計に使う前に何を測る・確かめるか。"""
+    if not component.check:
+        return ""
+    items = "".join(f"<li>{esc(item)}</li>" for item in component.check)
+    return f"""
+  <div class="check"><strong>要確認</strong><ul>{items}</ul></div>"""
 
 
 def spec_rows(component: Component, drawing: Drawing) -> str:
@@ -167,14 +162,9 @@ def spec_rows(component: Component, drawing: Drawing) -> str:
         ow, od, oh = drawing.outline
         rows.append(
             ("図上の外形", f"W {fmt(ow)} × D {fmt(od)} × H {fmt(oh)} mm"
-                           f'<span class="muted"> 実形状モデルの外形。size は'
-                           f"ケース部の値で、突起（ホーンなど）を含まないため一致しない</span>")
+                           f'<span class="muted"> 端子などの突起を含む</span>')
         )
 
-    if component.mount_holes:
-        holes = "、".join(f"({fmt(x)}, {fmt(y)})" for x, y in component.mount_holes)
-        rows.insert(1, ("取付穴", f"φ{fmt(component.hole_dia)} × {len(component.mount_holes)}"
-                                  f'<span class="muted"> 中心座標 {holes}</span>'))
     if component.connectors:
         items = []
         for i, c in enumerate(component.connectors, start=1):
@@ -187,10 +177,11 @@ def spec_rows(component: Component, drawing: Drawing) -> str:
                     "部品データの face か開口寸法を要確認（図では枠を描かず位置だけ示す）</div>"
                 )
             items.append(
-                f'<li><span class="num">{i}</span> {esc(c.name)}'
-                f'<span class="muted"> {FACE_LABEL.get(c.face, c.face)} / '
-                f"開口 {fmt(c.size[0])} × {fmt(c.size[1])} mm / "
-                f"挿抜空間 {fmt(c.depth)} mm</span>{warn}</li>"
+                f'<li><span class="num">{i}</span> {esc(c.name)} {basis_badge(c.basis)}'
+                f'<div>中心 ({", ".join(fmt(v) for v in c.pos)}) mm</div>'
+                f'<span class="muted">{FACE_LABEL.get(c.face, c.face)} / '
+                f"開口 {fmt(c.size[0])} × {fmt(c.size[1])} mm"
+                f"{f' / 挿抜空間の目安 {fmt(c.depth)} mm' if c.depth else ''}</span>{warn}</li>"
             )
         rows.append(("コネクタ開口", f'<ul class="conn">{"".join(items)}</ul>'))
     if component.source:
@@ -220,8 +211,53 @@ def card_html(component: Component) -> str:
       <table>{spec_rows(component, drawing)}</table>
       {note}
     </div>
-  </div>
+  </div>{screw_holes_html(component)}{check_html(component)}
 </article>"""
+
+
+def screw_holes_html(component: Component) -> str:
+    """ネジ穴の座標表と位置図。穴のある面の向き（図）ごとに分ける。
+
+    同じ座標の穴（表と裏など）は、図では記号をまとめて示す。
+    """
+    blocks = []
+    for axis, view, (u, v) in (("z", "top", "XY"), ("x", "right", "YZ"), ("y", "front", "XZ")):
+        groups = [g for g in component.screw_holes if g.face[-1] == axis]
+        if not groups:
+            continue
+        rows, labels, dias = [], {}, {}
+        for group in groups:
+            for i, (x, y) in enumerate(group.positions, start=1):
+                label = f"{group.label}{i}"
+                labels.setdefault((x, y), []).append(label)
+                dias[(x, y)] = max(group.dia, dias.get((x, y), 0.0))
+                head = (
+                    f'<td rowspan="{len(group.positions)}">{esc(group.name)} '
+                    f"{basis_badge(group.basis)}"
+                    f'<div class="muted">{FACE_LABEL[group.face]}<br>{esc(group.screw)}<br>'
+                    f"{esc(group.spec)}</div></td>"
+                    if i == 1 else ""
+                )
+                rows.append(f"<tr>{head}<td>{label}</td>"
+                            f'<td class="num-cell">{x:.2f}</td>'
+                            f'<td class="num-cell">{y:.2f}</td></tr>')
+        holes = [(" / ".join(names), x, y, dias[(x, y)]) for (x, y), names in labels.items()]
+        iu, iv = "XYZ".index(u), "XYZ".index(v)
+        svg = hole_svg(
+            load_shape(component.shape)(), view, holes,
+            offset=(component.origin[iu], component.origin[iv]),
+            size=(component.size[iu], component.size[iv]),
+            from_below=axis == "z" and all(g.face == "-z" for g in groups),
+        )
+        blocks.append(f"""
+  <div class="card-body holes">
+    <figure class="drawing">{svg}</figure>
+    <table class="hole-table">
+      <thead><tr><th>ネジ穴</th><th>記号</th><th>{u} [mm]</th><th>{v} [mm]</th></tr></thead>
+      <tbody>{"".join(rows)}</tbody>
+    </table>
+  </div>""")
+    return "".join(blocks)
 
 
 def category_html(category: str, components: list[Component]) -> str:
@@ -233,7 +269,8 @@ def category_html(category: str, components: list[Component]) -> str:
             f'<tr><td><a href="#part--{esc(c.id)}">{esc(c.name)}</a></td>'
             f"<td><code>{esc(c.id)}</code></td>"
             f'<td class="num-cell">{fmt(w)} × {fmt(d)} × {fmt(h)}</td>'
-            f"<td>{confidence_badge(c)}</td></tr>"
+            f"<td>{confidence_badge(c)}</td>"
+            f'<td>{f'<span class="badge warn">{len(c.check)} 件</span>' if c.check else "—"}</td></tr>'
         )
     return f"""
 <section class="category" id="category--{category}">
@@ -241,7 +278,7 @@ def category_html(category: str, components: list[Component]) -> str:
   <div class="scroll">
   <table class="list">
     <thead><tr><th>部品名</th><th>部品 id</th>
-    <th>W × D × H [mm]</th><th>寸法の信頼度</th></tr></thead>
+    <th>W × D × H [mm]</th><th>寸法の信頼度</th><th>要確認</th></tr></thead>
     <tbody>{"".join(rows)}</tbody>
   </table>
   </div>
@@ -274,10 +311,14 @@ LEGEND = """
     <div>
       <h3>図の種別</h3>
       <ul>
-        <li><span class="badge kind">実形状</span> 図面・実測・設計値に基づく形</li>
+        <li><span class="badge kind">形状モデル</span> 図面などを基に細部まで作った形。根拠は部品ごとに記載</li>
         <li><span class="badge kind">外形近似</span> 外形寸法から作った直方体</li>
-        <li><span class="badge kind">略図</span> ネジ。呼び径と首下長さのみ</li>
       </ul>
+    </div>
+    <div>
+      <h3>座標と要確認</h3>
+      <p>座標の原点は、その図で見た部品の左下の角（図の青い点）。<span class="badge warn">要確認</span> は
+      図から読み取った値などで、設計に使う前に現物で測る。</p>
     </div>
   </div>
 </section>"""
@@ -386,6 +427,17 @@ svg.tv { max-width: 100%; height: auto; display: block; }
 .center { stroke: var(--hidden); stroke-width: .7; stroke-dasharray: 9 2 2 2; }
 .mark { fill: none; stroke: var(--mark); stroke-width: 1.2; stroke-dasharray: 4 2; }
 .marknum { fill: var(--mark); }
+.holemark { fill: none; stroke: var(--mark); stroke-width: 1.4; }
+.holelabel { fill: var(--mark); font-size: 13px; font-weight: 600;
+  paint-order: stroke; stroke: var(--panel); stroke-width: 3px; }
+.check { margin: 0 16px 16px; padding: 10px 14px; border-radius: 6px; font-size: .88rem;
+  background: var(--warn-bg); color: var(--warn-ink); }
+.check ul { margin: 4px 0 0; padding-left: 20px; }
+.holes { border-top: 1px solid var(--line); }
+.hole-table { font-size: .88rem; }
+.hole-table th, .hole-table td { text-align: left; vertical-align: top; padding: 5px 8px;
+  border-bottom: 1px solid var(--line); }
+.hole-table thead th { color: var(--muted); white-space: nowrap; }
 .marknumtext { fill: #fff; font-size: 10px; }
 
 @media (max-width: 780px) {

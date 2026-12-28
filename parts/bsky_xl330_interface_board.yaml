@@ -1,0 +1,56 @@
+id: bsky_xl330_interface_board
+name: B-SKY Lab DYNAMIXEL XL330 インターフェース基板 for M5Stack v2.0
+category: board
+
+# 基板 50 × 20 × 1.6。高さ 8.6 はコネクタ込みの概算（設計データに部品の高さが無い）
+size: [50.0, 20.0, 8.6]
+screw_holes:
+  - label: A
+    name: 基板の取付穴
+    face: "+z"
+    screw: M3 のネジを通す
+    spec: φ3.2 の貫通穴。基板の厚み 1.6 mm
+    dia: 3.2
+    basis: design
+    positions: [[5.0, 5.0], [45.0, 5.0], [5.0, 15.0], [45.0, 15.0]]
+connectors:
+  - name: J1 サーボ電源（JST XH 2 ピン）
+    pos: [25.26, 15.51, 8.6]
+    size: [7.4, 5.75]
+    face: "+z"
+    basis: design
+    depth: 10.0
+  - name: J2 Grove（HY2.0-4P）
+    pos: [14.1, 16.21, 8.6]
+    size: [10.31, 5.2]
+    face: "+z"
+    basis: design
+    depth: 10.0
+  - name: J3 サーボ（JST EH 3 ピン）
+    pos: [35.76, 17.12, 7.6]
+    size: [10.41, 4.21]
+    face: "+z"
+    basis: design
+    depth: 10.0
+  - name: J4 サーボ（JST EH 3 ピン）
+    pos: [35.77, 11.03, 7.6]
+    size: [10.41, 4.21]
+    face: "+z"
+    basis: design
+    depth: 10.0
+
+confidence: datasheet
+source: https://github.com/kim-xps12/m5stack_board_dynamixel_ttl_rs3485
+shape: parts.bsky_xl330_board:body
+shape_basis: 公開 KiCad データの部品配置。部品の高さは概算
+check:
+  - コネクタを含む高さ（8.6 は概算）と、裏面のはんだの出っ張り
+  - J1 の種類。設計データと写真は 2 ピン（JST XH）、リポジトリの部品表は PH 4 ピンで食い違う
+note: >
+  M5Stack から DYNAMIXEL XL330 を動かすための UART / 半二重 TTL 変換基板（MAX3485）。
+  高さ 8.6 mm はコネクタ込みの概算で、必要なら実測する。
+  端子は J2 が Grove（HY2.0-4P、PORT.C 配列）、J3 と J4 がサーボ用（JST EH 3 ピン）。
+  J1 のサーボ電源は、v2.0 の設計データと写真では 2 ピン（JST XH）。リポジトリの部品表には
+  PH 4 ピンとあり食い違うため、ハーネスを作る前に現物を確認すること。
+  XC330 では正常に動かない例があり、動作確認済みなのは XL330 のみ。
+  購入先: BOOTH（https://booth.pm/ja/items/5576375）

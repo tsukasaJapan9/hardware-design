@@ -25,7 +25,7 @@ CATEGORIES = {
     "product": "完成品",
     "actuator": "アクチュエータ",
     "fastener": "ネジ",
-    "board": "マイコン",
+    "board": "マイコン・基板",
     "mechanical": "機構部品",
     "power": "電源",
     "sensor": "センサ",
@@ -48,15 +48,28 @@ PART_FIELDS = {
     "name",        # 製品名・型番
     "category",    # CATEGORIES のキー
     "size",        # [幅 X, 奥行き Y, 高さ Z] mm
-    "mount_holes",
-    "hole_dia",
+    "origin",       # 座標の原点が外形の最小コーナーと違う場合、そこからのずれ
+    "screw_holes",  # ネジ穴・取付穴。座標表と位置図を出す
     "connectors",
     "confidence",  # CONFIDENCE のキー
     "source",      # 出典 URL
     "datasheet",   # datasheets/ 配下に保存した図面の実体（任意）
-    "shape",       # 実形状モデル "<module>:<関数>"（任意）
+    "shape",       # 形状モデル "<module>:<関数>"（任意）
+    "shape_basis",  # shape の形が何に基づくか（カタログに表示）
+    "check",       # 要確認の項目。設計前に何を測る・確かめるか
     "note",
 }
+
+
+# 穴やコネクタの位置が何に基づくか
+BASIS = {
+    "drawing": "図面値",
+    "design": "設計データ",
+    "measured": "実測",
+    "read": "図から読み取り",   # 設計にそのまま使えない。要確認として表示する
+}
+
+FACES = ("+x", "-x", "+y", "-y", "+z", "-z")
 
 
 class LibraryError(Exception):
@@ -74,13 +87,32 @@ class Connector:
     name: str
     pos: tuple[float, float, float]
     size: tuple[float, float]
-    face: str  # "+x", "-x", "+y", "-y", "+z", "-z"
+    face: str  # FACES のいずれか
+    basis: str  # BASIS のキー
     depth: float = 10.0
 
 
 @dataclass
+class ScrewHoles:
+    """同じ種類のネジ穴のまとまり。
+
+    positions は部品の最小コーナーを原点とする座標。穴のある面が ±z なら (X, Y)、
+    ±x なら (Y, Z)、±y なら (X, Z)。裏側の面でも向きを変えず、同じ軸の座標で書く。
+    """
+
+    label: str      # 図での記号（A なら A1, A2, ...）
+    name: str
+    face: str       # 穴の開いている面
+    screw: str      # 使うネジ
+    spec: str       # 穴径と深さ
+    dia: float      # ネジが通る部分の穴径
+    basis: str      # BASIS のキー
+    positions: list[tuple[float, float]]
+
+
+@dataclass
 class Component:
-    """1 部品。size は (幅 X, 奥行き Y, 高さ Z) mm、mount_holes は取付穴中心 (x, y)。"""
+    """1 部品。size は (幅 X, 奥行き Y, 高さ Z) mm。"""
 
     id: str
     name: str
@@ -88,11 +120,13 @@ class Component:
     size: tuple[float, float, float]
     confidence: str
     source: str = ""
-    mount_holes: list[tuple[float, float]] = field(default_factory=list)
-    hole_dia: float = 0.0
+    origin: tuple[float, float, float] = (0.0, 0.0, 0.0)
+    screw_holes: list[ScrewHoles] = field(default_factory=list)
     connectors: list[Connector] = field(default_factory=list)
+    check: list[str] = field(default_factory=list)
     note: str = ""
     shape: str = ""
+    shape_basis: str = ""
     datasheet: str = ""
 
     def mock(self) -> Part:
@@ -124,6 +158,20 @@ def component_from_dict(raw: dict[str, Any], where: str = "部品") -> Component
         )
     if raw["confidence"] == "datasheet" and not raw.get("source"):
         raise LibraryError(f"{where}: confidence=datasheet なら source（出典 URL）が必要")
+    if raw.get("shape") and not raw.get("shape_basis"):
+        raise LibraryError(f"{where}: shape があるなら shape_basis（形の根拠）が必要")
+
+    for item in [*raw.get("screw_holes", []), *raw.get("connectors", [])]:
+        if item.get("face") not in FACES or item.get("basis") not in BASIS:
+            raise LibraryError(
+                f"{where}: {item.get('name')} の face か basis が不正。"
+                f"face は {list(FACES)}、basis は {sorted(BASIS)}"
+            )
+        if item["basis"] == "read" and not raw.get("check"):
+            raise LibraryError(
+                f"{where}: 図から読み取った位置（basis: read）があるなら、"
+                "何を測るかを check に書くこと"
+            )
 
     return Component(
         id=raw["id"],
@@ -132,14 +180,21 @@ def component_from_dict(raw: dict[str, Any], where: str = "部品") -> Component
         size=tuple(float(v) for v in size),
         confidence=raw["confidence"],
         source=raw.get("source", ""),
-        mount_holes=[tuple(h) for h in raw.get("mount_holes", [])],
-        hole_dia=raw.get("hole_dia", 0.0),
+        origin=tuple(float(v) for v in raw.get("origin", (0, 0, 0))),
+        screw_holes=[
+            ScrewHoles(h["label"], h["name"], h["face"], h["screw"], h["spec"],
+                       float(h["dia"]), h["basis"], [tuple(float(v) for v in p) for p in h["positions"]])
+            for h in raw.get("screw_holes", [])
+        ],
         connectors=[
-            Connector(c["name"], tuple(c["pos"]), tuple(c["size"]), c["face"], c.get("depth", 10.0))
+            Connector(c["name"], tuple(c["pos"]), tuple(c["size"]), c["face"], c["basis"],
+                      c.get("depth", 10.0))
             for c in raw.get("connectors", [])
         ],
+        check=raw.get("check", []),
         note=(raw.get("note") or "").strip(),
         shape=raw.get("shape", ""),
+        shape_basis=raw.get("shape_basis", ""),
         datasheet=raw.get("datasheet", ""),
     )
 
@@ -161,7 +216,7 @@ def load_parts(parts_dir: Path = PARTS_DIR) -> dict[str, Component]:
 
 
 def load_shape(spec: str) -> Callable[[], Any]:
-    """`shape:` の指す実形状モデルの関数を取り出す。
+    """`shape:` の指す形状モデルの関数を取り出す。
 
     書式は "<module>:<関数>"（例: "parts.xl330:body"）。
     形状は build123d の Part を返す引数なしの関数であること。

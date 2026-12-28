@@ -4,24 +4,34 @@
 id は「メーカー_型番」（`dynamixel_xl330`）、ネジは仕様（`screw_m3x10_tapping`）を基本にする。
 
 ```yaml
-id: raspberry_pi_zero_2w
-name: Raspberry Pi Zero 2 W
+id: maker_board_x1               # 以下は書式の例で、実在の部品ではない
+name: 基板 X1
 category: board
 size: [65.0, 30.0, 5.0]          # 幅 X, 奥行き Y, 高さ Z (mm)。ネジは [呼び径, 呼び径, 首下長さ]
-mount_holes:                     # 部品の最小コーナーからの穴中心
-  [[3.5, 3.5], [61.5, 3.5], [3.5, 26.5], [61.5, 26.5]]
-hole_dia: 2.75
+screw_holes:                     # ネジ穴・取付穴。座標表と位置図が出る
+  - label: A                     # 図での記号（A1, A2, ...）
+    name: 基板の取付穴
+    face: "+z"                   # 穴のある面
+    screw: M2.5 のネジを通す       # 使うネジ
+    spec: φ2.75 の貫通穴           # 径、深さ、座ぐり
+    dia: 2.75
+    basis: drawing               # 位置の根拠（下の表）
+    positions: [[3.5, 3.5], [61.5, 3.5]]
 connectors:
-  - name: micro_usb_power
-    pos: [54.0, 0.0, 2.5]        # コネクタ中心
-    size: [8.0, 3.0]             # 開口の幅・高さ
-    face: "-y"                   # 外向き方向
+  - name: micro USB（電源）
+    pos: [54.0, 0.0, 2.3]        # 中心
+    size: [8.4, 2.8]             # 開口
+    face: "-y"
+    basis: read
     depth: 15.0                  # ケーブル挿抜に必要な空間
 confidence: datasheet
 source: https://...              # datasheet なら必須
-datasheet: datasheets/rpi/zero2w.pdf   # 保存した図面（任意）
-shape: parts.xl330:body          # 実形状モデル（任意）"<module>:<関数>"
-note: 高さ 5.0 は実装部品込みの概算
+datasheet: datasheets/maker/board_x1.pdf   # 保存した図面（任意）
+shape: parts.board_x1:body         # 形状モデル "<module>:<関数>"
+shape_basis: 公式図面と実測        # 形が何に基づくか（shape があれば必須）
+check:                           # 要確認。設計に使う前に何を測るか
+  - 端子の高さと開口の大きさ
+note: 基板 65 x 30 mm
 ```
 
 `id` / `name` / `category` / `size` / `confidence` は必須。上に無い項目を書くとエラーになる。
@@ -36,7 +46,7 @@ HTML はこの順に並ぶ。部品の無いカテゴリは表示しない。追
 | `product` | 完成品 |
 | `actuator` | アクチュエータ |
 | `fastener` | ネジ |
-| `board` | マイコン |
+| `board` | マイコン・基板 |
 | `mechanical` | 機構部品（ホイール、ハブなど） |
 | `power` | 電源 |
 | `sensor` | センサ |
@@ -53,12 +63,34 @@ HTML はこの順に並ぶ。部品の無いカテゴリは表示しない。追
 | `design` | 自作部品の設計寸法 |
 | `provisional` | 仮値。発注の前に実測して確定する |
 
-## 図の種別
+## 穴・コネクタの座標と「要確認」
 
-| 種別 | 何を描くか | いつ |
-|---|---|---|
-| 実形状 | `shape:` が指すソリッドの投影 | `shape:` がある |
-| 略図 | 呼び径と首下長さのみ | `category: fastener` |
-| 外形近似 | `size` の直方体。`mount_holes` があれば穴も開ける | 上記以外 |
+**この部品表だけで、組み立てられるハードウェアを設計できることを目標にする。**
+ネジ穴は、径・深さ・使うネジ・mm の座標まで載せる。
+
+座標の原点は部品の最小コーナー（図の左下の角）。端子が基板の外へ出ている部品は、
+出ている量を `origin: [0.0, 1.3, 0.0]` のように書き、基板の角を原点にする。穴の面が ±z なら (X, Y)、±x なら (Y, Z)、
+±y なら (X, Z) で書く。裏側の面でも軸の向きは変えない。
+
+| `basis` | 意味 |
+|---|---|
+| `drawing` | 図面に数値がある |
+| `design` | 設計データ（CAD、KiCad など）の値 |
+| `measured` | 実測 |
+| `read` | 図の縮尺から読み取った値。HTML で「要確認」と表示される |
+
+図面に数値が無い値、仮の値、資料どうしの食い違いは、**何を測ればよいかを `check` に書く。**
+`basis: read` があるのに `check` が無いとエラーになる。実測したら値と `basis` を直し、`check` から消す。
+
+## 図と形状モデル
+
+**すべての部品に形状モデル（`parts/<module>.py`）を作る。** 細かさはタミヤのナロータイヤの図を
+基準にし、穴・端子・ボタン・段差・継ぎ目まで描く。作図には `parts/_solid.py` を使う。
+
+- 寸法は公式図面・設計データ・実測から取り、出所を docstring に書く
+- 図面に数値が無い位置は、線の位置を縮尺から読み取ってよい。その場合は `shape_basis` に明記する
+- ネジは `parts/screws.py` に関数を足す
+
+`shape:` が無い部品は `size` の直方体で描かれ、テストが失敗する。
 
 コネクタの開口が面に収まらない場合は、仕様表に警告が出る。`face` か開口寸法を見直す。

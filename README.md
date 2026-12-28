@@ -9,7 +9,7 @@
 ## 構成
 
 ```
-parts/          部品データ。1 部品 1 YAML（＋図に使う実形状モデルの .py）
+parts/          部品データ。1 部品 1 YAML（＋図に使う形状モデルの .py）
 docs/           生成した HTML の部品表（bom_catalog.html）
 datasheets/     寸法の根拠にした公式図面・データシートの現物
 hwlib/          部品データの検証と HTML の生成
