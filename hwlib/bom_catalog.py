@@ -131,6 +131,15 @@ def basis_badge(basis: str) -> str:
     return f'<span class="badge ok">{BASIS[basis]}</span>'
 
 
+def design_notes_html(component: Component) -> str:
+    """設計上の注意。この部品を組み込む設計で守ること。"""
+    if not component.design_notes:
+        return ""
+    items = "".join(f"<li>{esc(item)}</li>" for item in component.design_notes)
+    return f"""
+  <div class="design-notes"><strong>設計上の注意</strong><ul>{items}</ul></div>"""
+
+
 def check_html(component: Component) -> str:
     """要確認の項目。設計に使う前に何を測る・確かめるか。"""
     if not component.check:
@@ -211,7 +220,7 @@ def card_html(component: Component) -> str:
       <table>{spec_rows(component, drawing)}</table>
       {note}
     </div>
-  </div>{screw_holes_html(component)}{check_html(component)}
+  </div>{design_notes_html(component)}{screw_holes_html(component)}{check_html(component)}
 </article>"""
 
 
@@ -430,6 +439,9 @@ svg.tv { max-width: 100%; height: auto; display: block; }
 .holemark { fill: none; stroke: var(--mark); stroke-width: 1.4; }
 .holelabel { fill: var(--mark); font-size: 13px; font-weight: 600;
   paint-order: stroke; stroke: var(--panel); stroke-width: 3px; }
+.design-notes { margin: 0 16px 16px; padding: 10px 14px; border-radius: 6px; font-size: .92rem;
+  border: 1px solid var(--mark); }
+.design-notes ul { margin: 4px 0 0; padding-left: 20px; }
 .check { margin: 0 16px 16px; padding: 10px 14px; border-radius: 6px; font-size: .88rem;
   background: var(--warn-bg); color: var(--warn-ink); }
 .check ul { margin: 4px 0 0; padding-left: 20px; }

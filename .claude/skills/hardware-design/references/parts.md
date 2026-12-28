@@ -29,6 +29,8 @@ source: https://...              # datasheet なら必須
 datasheet: datasheets/maker/board_x1.pdf   # 保存した図面（任意）
 shape: parts.board_x1:body         # 形状モデル "<module>:<関数>"
 shape_basis: 公式図面と実測        # 形が何に基づくか（shape があれば必須）
+design_notes:                    # 設計上の注意。固定方法、必要な空間、ねじ込みの上限、極性など
+  - 裏面のはんだが 3 mm 出るため、スペーサで浮かせる
 check:                           # 要確認。設計に使う前に何を測るか
   - 端子の高さと開口の大きさ
 note: 基板 65 x 30 mm

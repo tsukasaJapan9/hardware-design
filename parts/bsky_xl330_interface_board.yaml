@@ -46,12 +46,13 @@ confidence: datasheet
 source: https://github.com/kim-xps12/m5stack_board_dynamixel_ttl_rs3485
 shape: parts.bsky_xl330_board:body
 shape_basis: 公開 KiCad データの部品配置。部品の高さは概算、裏面のはんだの長さは実測
+design_notes:
+  - 基板の裏から上に 25 mm（ケーブルを挿した状態の実測）、下に 3 mm（はんだ）の空きが要る。合計 28 mm
+  - 裏面のはんだが当たらないように、3 mm より高いスペーサで浮かせる
+  - "J1（サーボ電源）の極性: サーボ用端子の J3・J4 を右に置いて見ると、右のピンがプラス（BAT）、左が GND。基板にも印字がある"
+  - 動作確認済みなのは XL330 のみ。XC330 では正常に動かない例がある
 note: >
   M5Stack から DYNAMIXEL XL330 を動かすための UART / 半二重 TTL 変換基板（MAX3485）。
-  必要な高さ: ケーブルを挿した状態で、基板の裏から 25 mm（2026-12-29 実測）。裏面のはんだ 3 mm を
-  足すと、全体で 28 mm の空きが要る。外形寸法の 8.6 mm はコネクタだけの概算。
-  裏面ははんだが 3 mm 出るため、取り付けるときは 3 mm より高いスペーサで浮かせる。
-  端子は J2 が Grove（HY2.0-4P、PORT.C 配列）、J3 と J4 がサーボ用（JST EH 3 ピン）。
-  J1 のサーボ電源は 2 ピン（現物で確認）。設計データでは JST XH。
-  XC330 では正常に動かない例があり、動作確認済みなのは XL330 のみ。
+  端子は J2 が Grove（HY2.0-4P、PORT.C 配列）、J3 と J4 がサーボ用（JST EH 3 ピン）、
+  J1 がサーボ電源（2 ピン、設計データでは JST XH）。外形寸法の高さ 8.6 mm はコネクタだけの概算。
   購入先: BOOTH（https://booth.pm/ja/items/5576375）

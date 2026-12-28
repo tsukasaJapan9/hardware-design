@@ -10,13 +10,20 @@
 
 ```
 parts/          部品データ。1 部品 1 YAML（＋図に使う形状モデルの .py）
-docs/           生成した HTML の部品表（bom_catalog.html）
+docs/           生成した HTML の部品表（bom_catalog.html）と、登録・設計の注意点
 datasheets/     寸法の根拠にした公式図面・データシートの現物
 hwlib/          部品データの検証と HTML の生成
 tests/          hwlib と部品データのテスト
 pen_robo/       ホイール脚ロボットのハードウェア仕様書
 .claude/skills/hardware-design/   部品表管理のスキル
 ```
+
+## 先に読む文書
+
+| 作業 | 文書 |
+|---|---|
+| ロボットを設計する | [docs/robot_design_notes.md](docs/robot_design_notes.md)（3D プリンタ、クリアランス、設計の手順）と、部品表の「設計上の注意」 |
+| 部品を登録・修正する | [docs/part_registration_notes.md](docs/part_registration_notes.md) |
 
 ## 使い方
 

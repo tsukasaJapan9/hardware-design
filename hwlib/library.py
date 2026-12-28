@@ -56,6 +56,7 @@ PART_FIELDS = {
     "datasheet",   # datasheets/ 配下に保存した図面の実体（任意）
     "shape",       # 形状モデル "<module>:<関数>"（任意）
     "shape_basis",  # shape の形が何に基づくか（カタログに表示）
+    "design_notes",  # 設計上の注意。この部品を組み込む設計で守ること
     "check",       # 要確認の項目。設計前に何を測る・確かめるか
     "note",
 }
@@ -123,6 +124,7 @@ class Component:
     origin: tuple[float, float, float] = (0.0, 0.0, 0.0)
     screw_holes: list[ScrewHoles] = field(default_factory=list)
     connectors: list[Connector] = field(default_factory=list)
+    design_notes: list[str] = field(default_factory=list)
     check: list[str] = field(default_factory=list)
     note: str = ""
     shape: str = ""
@@ -191,6 +193,7 @@ def component_from_dict(raw: dict[str, Any], where: str = "部品") -> Component
                       c.get("depth", 10.0))
             for c in raw.get("connectors", [])
         ],
+        design_notes=raw.get("design_notes", []),
         check=raw.get("check", []),
         note=(raw.get("note") or "").strip(),
         shape=raw.get("shape", ""),
