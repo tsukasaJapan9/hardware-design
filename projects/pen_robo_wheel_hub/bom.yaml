@@ -1,14 +1,14 @@
 project: pen_robo_wheel_hub
+title: XL330 → タミヤホイール 変換ハブ
+summary: ホイール脚ロボット pen_robo の駆動輪を、XL330-M077 の出力ホーンに結合する変換ハブの部品。
 
-# 変換ハブ単体の設計。相手部品（サーボ・ホイール）は干渉確認用に置くが、
-# 印刷するのはハブ本体のみ。
 # 部品は parts/ の部品ライブラリを use: で参照し、ここには使い方だけを書く。
 
 components:
   - use: dynamixel_xl330
     id: xl330
     clearance: 1.0
-    retention: ロボット脚側に固定（この部品では対象外、干渉確認用）
+    retention: ロボット脚側に固定（このリストの対象外）
     note: 車輪サーボ（M077）として使う。ハブはこの出力ホーンに締結する
 
   - use: tamiya_narrow_tire_70145
@@ -22,8 +22,7 @@ components:
     geometric: false
     note: >
       ホーン固定に 4 本（XL330 付属品）。ハブ全高 7.5mm に対しネジが短いため、
-      頭を座ぐり 4.5mm と深く沈めて先端をホーンまで届かせる
-      （model.Params.cb_depth）。頭は上面より 3mm 下に収まりウェブに当たらない。
+      頭を座ぐり 4.5mm と深く沈めて先端をホーンまで届かせる。頭は上面より 3mm 下に収まりウェブに当たらない。
       ねじ込みは DP3.0 Max ちょうど。
 
   - use: tamiya_screw_3x8_tapping

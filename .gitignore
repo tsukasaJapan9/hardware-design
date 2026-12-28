@@ -4,5 +4,5 @@ __pycache__/
 .pytest_cache/
 out/
 
-# スタックチャンの公式STL（サイズ大。fetch_stl.py で取得。リポジトリには含めない）
+# スタックチャンの公式STL（手元の取得物。リポジトリには含めない）
 projects/stackchan/stl/

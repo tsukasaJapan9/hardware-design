@@ -3,7 +3,7 @@
 部品ライブラリ（parts/）と projects/*/bom.yaml を読み、1 枚の HTML にまとめる。
 
   部品ライブラリ    共有部品を三面図つきで 1 回だけ載せ、使用プロジェクトを示す
-  プロジェクト別    どの部品をどう使うか（固定方法・クリアランス・設計上の判断）
+  プロジェクト別    どの部品をどう使うか（固定方法・クリアランス・備考）
 
 同じ部品を複数のプロジェクトで使っても図と寸法は 1 か所にまとまる。
 
@@ -18,8 +18,7 @@
     uv run python -m hwlib.bom_catalog              # docs/bom_catalog.html に出力
     uv run python -m hwlib.bom_catalog --fragment   # body 断片のみ（Artifact 用）
 
-出力先が out/ ではなく docs/ なのは、生成物だがリポジトリに残して差分を追うため。
-out/ は STL や確認用 PNG と同じ「捨ててよい生成物」の置き場で .gitignore 対象。
+生成物だが、部品を変えたときの差分を追うためリポジトリに残す。
 """
 
 from __future__ import annotations
@@ -45,7 +44,7 @@ CONFIDENCE: dict[str, tuple[str, str, str]] = {
     "datasheet": ("データシート", "メーカーの機械図面・データシートに基づく（出典 URL あり）", "ok"),
     "measured": ("実測", "ユーザがノギスで実測した値", "ok"),
     "user_provided": ("ユーザ指定", "ユーザが直接指定した値", "ok"),
-    "provisional": ("暫定", "仮値。骨格設計には使えるが、印刷・発注の前に実測して確定する", "warn"),
+    "provisional": ("暫定", "仮値。発注の前に実測して確定する", "warn"),
 }
 
 FACE_LABEL = {
@@ -164,8 +163,7 @@ def spec_rows(component: Component, drawing: Drawing) -> str:
     label, meaning, tone = CONFIDENCE[component.confidence]
 
     rows: list[tuple[str, str]] = [
-        ("外形寸法", f"W {fmt(w)} × D {fmt(d)} × H {fmt(h)} mm"
-                     f'<span class="muted"> CAD の収まり検証はこの値で行う</span>'),
+        ("外形寸法", f"W {fmt(w)} × D {fmt(d)} × H {fmt(h)} mm"),
         ("カテゴリ", f"{category_label(component.category)}<span class=\"muted\"> / {component.category}"
                      "（プロジェクトで上書き可）</span>"),
         (
@@ -299,31 +297,6 @@ def library_html(boms: list[tuple[Path, Bom]]) -> str:
 </section>"""
 
 
-def project_summary(path: Path) -> tuple[str, str]:
-    """brief.md から見出しと最初の段落を取る。無ければ空文字。"""
-    brief = path / "brief.md"
-    if not brief.exists():
-        return "", ""
-    title, summary = "", ""
-    lines = brief.read_text(encoding="utf-8").splitlines()
-    for i, line in enumerate(lines):
-        if line.startswith("# "):
-            title = line[2:].split("—")[0].strip()
-            rest = [ln.strip() for ln in lines[i + 1:]]
-            paragraph: list[str] = []
-            for ln in rest:
-                if ln.startswith("#"):
-                    break
-                if not ln:
-                    if paragraph:
-                        break
-                    continue
-                paragraph.append(ln)
-            summary = " ".join(paragraph)
-            break
-    return title, summary
-
-
 def component_row(bom: Bom, c: Component) -> str:
     """プロジェクトの部品 1 行（どう使うか）。"""
     if c.library_id:
@@ -336,7 +309,6 @@ def component_row(bom: Bom, c: Component) -> str:
     dash = '<span class="muted">—</span>'
     retention = esc(c.retention) if c.retention else dash
     clearance = fmt(c.clearance) if c.geometric else dash
-    placed = "配置する" if c.geometric else '<span class="muted">しない</span>'
     return (
         f'<tr id="{esc(bom.project)}--{esc(c.id)}">'
         f"<td><code>{esc(c.id)}</code></td>"
@@ -344,7 +316,6 @@ def component_row(bom: Bom, c: Component) -> str:
         f'<td class="num-cell">{fmt(w)} × {fmt(d)} × {fmt(h)}</td>'
         f'<td class="ret-cell">{retention}</td>'
         f'<td class="num-cell">{clearance}</td>'
-        f"<td>{placed}</td>"
         f'<td class="note-cell">{esc(project_note(c))}</td>'
         "</tr>"
     )
@@ -366,8 +337,8 @@ def project_note(c: Component) -> str:
 
 
 def project_html(path: Path, bom: Bom) -> str:
-    title, summary = project_summary(path)
-    heading = title or bom.project
+    heading = bom.title or bom.project
+    summary = bom.summary
     excluded = "".join(
         f"<li><b>{category_label(cat)}</b>：{esc(reason)}</li>"
         for cat, reason in sorted(bom.excluded.items())
@@ -392,7 +363,7 @@ def project_html(path: Path, bom: Bom) -> str:
   <div class="scroll">
   <table class="list">
     <thead><tr><th>id</th><th>部品（ライブラリ）</th><th>W × D × H [mm]</th>
-    <th>固定方法</th><th>クリアランス [mm]</th><th>CAD 配置</th><th>設計上の判断</th></tr></thead>
+    <th>固定方法</th><th>クリアランス [mm]</th><th>備考</th></tr></thead>
     <tbody>{rows}</tbody>
   </table>
   </div>
@@ -447,7 +418,7 @@ def provisional_html(boms: list[tuple[Path, Bom]]) -> str:
     return f"""
 <section class="callout">
   <h2>寸法が暫定の部品（{len(items)} 点）</h2>
-  <p>骨格設計には使えるが、印刷・発注の前に実測して確定すること。</p>
+  <p>発注の前に実測して確定すること。</p>
   <ul>{"".join(items)}</ul>
 </section>"""
 
@@ -486,7 +457,7 @@ LEGEND = """
     <div>
       <h3>部品とプロジェクトの分担</h3>
       <p>寸法・取付穴・コネクタ・出典は <code>parts/&lt;id&gt;.yaml</code> が持つ。
-      固定方法・クリアランス・CAD に配置するかは、使う側の
+      固定方法・クリアランスは、使う側の
       <code>bom.yaml</code> が決める。</p>
     </div>
   </div>
@@ -644,7 +615,7 @@ def build_body(boms: list[tuple[Path, Bom]]) -> str:
 <section class="projects-head">
   <h2>プロジェクト別 BOM</h2>
   <p class="summary">どの部品をどう使うか。寸法は部品ライブラリ側にあり、
-  ここに書けるのは固定方法・クリアランス・CAD に配置するか・設計上の判断だけ。</p>
+  ここに書くのは固定方法・クリアランス・備考だけ。</p>
 </section>
 {projects}
 </main>"""

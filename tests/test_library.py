@@ -130,7 +130,7 @@ def test_overriding_source_is_rejected(tmp_path):
 
 
 def test_usage_fields_can_be_set(tmp_path):
-    """使い方（固定方法・クリアランス・カテゴリ・CAD 配置）は上書きできる。"""
+    """使い方（固定方法・クリアランス・カテゴリ）は上書きできる。"""
     text = USING_LIBRARY.replace(
         "    retention: M2.6 タッピングネジ x4\n",
         "    retention: 両面テープ\n    clearance: 3.0\n    category: display_ui\n",

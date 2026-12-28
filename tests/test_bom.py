@@ -1,6 +1,6 @@
 """BOM の検証。
 
-寸法が未確定の部品があれば、設計に進ませずエラーにすることを確認する。
+寸法が未確定の部品があれば、エラーにすることを確認する。
 """
 
 import textwrap
@@ -51,14 +51,14 @@ def test_mock_matches_size(tmp_path):
 
 
 def test_missing_size_is_rejected(tmp_path):
-    """寸法が空の部品があれば設計に進ませない。"""
+    """寸法が空の部品があればエラーにする。"""
     bad = MINIMAL.replace("size: [65.0, 30.0, 5.0]", "size: []")
     with pytest.raises(BomError, match="size が未確定"):
         load_bom(write(tmp_path, bad))
 
 
 def test_missing_confidence_is_rejected(tmp_path):
-    """出所が不明な寸法は受け付けない。推測値での設計を防ぐ。"""
+    """出所が不明な寸法は受け付けない。推測値の混入を防ぐ。"""
     bad = MINIMAL.replace("confidence: datasheet", "confidence: guess")
     with pytest.raises(BomError, match="confidence"):
         load_bom(write(tmp_path, bad))
@@ -72,16 +72,16 @@ def test_datasheet_without_source_is_rejected(tmp_path):
 
 
 def test_uncovered_category_is_rejected(tmp_path):
-    """検討していないカテゴリがあれば設計に進ませない（部品の洗い出し漏れを防ぐ）。"""
+    """検討していないカテゴリがあればエラーにする（部品の洗い出し漏れを防ぐ）。"""
     bad = MINIMAL.replace("  power: USB 給電のみ\n", "")
     with pytest.raises(BomError, match="power"):
         load_bom(write(tmp_path, bad))
 
 
 def test_missing_retention_is_rejected(tmp_path):
-    """固定方法が書かれていない部品があれば設計に進ませない。
+    """固定方法が書かれていない部品があればエラーにする。
 
-    箱に収まっていても、固定されていなければ組み立てたことにならない。
+    固定に使うネジなどの部品漏れを防ぐ。
     """
     bad = MINIMAL.replace("    retention: M3 タッピングネジ x4\n", "")
     with pytest.raises(BomError, match="retention"):
@@ -89,8 +89,16 @@ def test_missing_retention_is_rejected(tmp_path):
 
 
 def test_provisional_loads_but_warns(tmp_path):
-    """暫定寸法は設計を止めないが、確定していないことを警告する。"""
+    """暫定寸法はエラーにしないが、確定していないことを警告する。"""
     prov = MINIMAL.replace("confidence: datasheet", "confidence: provisional")
     with pytest.warns(UserWarning, match="暫定"):
         bom = load_bom(write(tmp_path, prov))
     assert [c.id for c in bom.provisional] == ["board1"]
+
+
+def test_title_and_summary(tmp_path):
+    """カタログの見出しと概要を読み、省略時は空にする。"""
+    assert load_bom(write(tmp_path, MINIMAL)).title == ""
+    text = MINIMAL.replace("project: test\n", "project: test\ntitle: 見出し\nsummary: 概要文\n")
+    bom = load_bom(write(tmp_path, text))
+    assert (bom.title, bom.summary) == ("見出し", "概要文")

@@ -1,4 +1,6 @@
 project: example_camera_case
+title: カメラケース
+summary: Raspberry Pi Zero 2 W とカメラをバッテリー駆動で動かす据置ケースの部品。
 
 # 部品は parts/ の部品ライブラリを use: で参照する。
 # ここに書くのは「どう使うか」だけ。寸法・出典・信頼度はライブラリが持ち、

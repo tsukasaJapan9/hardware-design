@@ -1,7 +1,7 @@
 project: stackchan
+title: スタックチャン
+summary: M5Stack 版スタックチャンの部品。
 
-# M5Stack 版スタックチャンの外形シェル再現。内部部品は実寸モックで配置し、
-# 外形は公式 STL の取り込みで再現する（model.py）。
 # 部品は parts/ の部品ライブラリを use: で参照し、ここには使い方だけを書く。
 
 components:
@@ -51,4 +51,4 @@ components:
 excluded:
   sensor: カメラ・IMU・マイクは CoreS3 に内蔵。単体部品としては配置しない（board に含む）
   display_ui: 画面・ボタン・LED は CoreS3 前面に内蔵。画面は cores3 の connector（screen 開口）で扱う
-  thermal: 発熱は小さく、外形再現では通気口を設けない
+  thermal: 発熱は小さく、通気口を設けない

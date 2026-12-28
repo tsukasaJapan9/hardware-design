@@ -3,7 +3,7 @@
 ## 部品カテゴリ
 
 `hwlib.bom.CATEGORIES` の全カテゴリについて、**部品を挙げるか、不要な理由を `excluded` に書く。**
-どちらも無いと `load_bom()` がエラーになり、設計に進めない。洗い出し漏れを防ぐための仕組み。
+どちらも無いと `load_bom()` がエラーになる。洗い出し漏れを防ぐための仕組み。
 
 | カテゴリ | 内容 |
 |---|---|
@@ -56,7 +56,7 @@ URL はリンク切れするため、現物が無いと後から寸法の根拠�
 |---|---|---|
 | `parts/<id>.yaml` | 部品の性質。**寸法の出所はここだけ** | 外形、取付穴、コネクタ、出典、信頼度 |
 | `parts/<module>.py` | 実形状モデル（任意） | 軸原点・ホーン穴を持つ XL330 |
-| `projects/<name>/bom.yaml` | その部品を**どう使うか** | 固定方法、クリアランス、CAD に配置するか |
+| `projects/<name>/bom.yaml` | その部品を**どう使うか** | 固定方法、クリアランス、備考 |
 
 **同じ部品の寸法を 2 か所に書かない。** プロジェクト側に `size` などを書くとエラーになる。
 
@@ -87,7 +87,7 @@ note: 高さ 5.0 は実装部品込みの概算
 
 必須項目:
 
-- `size` — 3 つとも正の値。1 つでも欠けると設計に進めない
+- `size` — 3 つとも正の値。1 つでも欠けるとエラー
 - `confidence` — `datasheet` / `measured` / `user_provided` / `provisional` のいずれか
 - `source` — `confidence: datasheet` のときは必須
 
@@ -95,19 +95,21 @@ note: 高さ 5.0 は実装部品込みの概算
 
 ```yaml
 project: my_case
+title: カメラケース               # カタログの見出し（省略時は project）
+summary: 据置カメラの部品。        # カタログの概要（任意）
 
 components:
   - use: raspberry_pi_zero_2w    # parts/raspberry_pi_zero_2w.yaml を参照
-    id: pi_zero                  # コード内で引く名前（省略時は use と同じ）
+    id: pi_zero                  # このプロジェクトでの呼び名（省略時は use と同じ）
     category: board              # 既定を変えたいときだけ書く
     clearance: 2.0               # 周囲に確保する余裕
     retention: M2.6 タッピングネジ x4   # 何で固定するか（必須）
-    note: micro USB は -Y 面から挿す     # 設計上の判断（ライブラリの note に追記される）
+    note: micro USB は -Y 面から挿す     # このプロジェクトでの備考（ライブラリの note に追記される）
 
   - use: screw_m3x10_tapping
     id: screws_lid
-    geometric: false             # CAD に配置しない部品（ネジ、ケーブル本体）
-    note: 蓋固定に 4 本。ボスの下穴 φ2.4、ねじ込み深さ 7.5 mm
+    geometric: false             # 固定対象でない部品（ネジ、ケーブル）
+    note: 蓋固定に 4 本
 
 excluded:                         # 不要と判断したカテゴリと、その理由
   actuator: 可動部を持たない
@@ -135,21 +137,13 @@ excluded:                         # 不要と判断したカテゴリと、そ�
 
 ### provisional（暫定値）
 
-実物がまだ手元になく、寸法を実測できないが、骨格設計を先に進めたい場合に使う。
-`confidence: provisional` の部品は設計を止めないが、読み込み時に警告が出る。
+実物がまだ手元になく、寸法を実測できない場合に使う。`confidence: provisional` の部品は
+読み込み時に警告が出て、カタログの冒頭にも一覧で載る。**発注の前に実測して確定する。**
 
-モデル側の暫定パラメータ（嵌合の PCD など、BOM の部品ではない寸法）は、
-モデルの `PROVISIONAL` 辞書に `{パラメータ名: 測り方}` で列挙する。
+### `geometric` と `retention`
 
-**印刷・発注の前に必ず `verify.assert_no_provisional(bom=..., dims=PROVISIONAL)` を通す。**
-暫定値が残っていれば、何をどう測るべきかを列挙して失敗する。これが確定を強制する仕組み。
-- `retention` — `geometric: true`（既定）の部品は必須。**収まっていても固定されていなければ組み立てられない**
-
-### `geometric: false`
-
-部品表には必要だが、形状として配置しないもの（ネジ、ケーブル本体）。
-`assert_all_parts_placed()` の対象外になる。
-ただし**配線が占める空間を確保したい場合は `geometric: true` にして体積を持たせる。**
+`geometric: true`（既定）の部品は `retention`（何で固定するか）が必須。固定に使うネジなどの
+部品漏れを防ぐため。ネジやケーブルなど固定対象でない部品は `geometric: false` にする。
 
 ## BOM カタログ（HTML）
 
@@ -177,7 +171,7 @@ google-chrome --headless --disable-gpu --hide-scrollbars \
 置くだけで載る。一覧に手で追記する場所はない。載らない場合は `load_bom()` が通っていない
 ということなので、まず `bom.yaml` の不備を直す。
 
-**`docs/bom_catalog.html` はリポジトリに含める（`.gitignore` 対象の `out/` ではない）。**
+**`docs/bom_catalog.html` はリポジトリに含める。**
 部品を変えたときの差分をレビューで追えるようにするため、生成し直したらコミットする。
 
 `uv run pytest` の `tests/test_bom_catalog.py` と `tests/test_library.py` が、全部品ぶんの
@@ -192,7 +186,7 @@ google-chrome --headless --disable-gpu --hide-scrollbars \
 | 略図 | 呼び径と首下長さのみ | `category: fastener` |
 
 図は build123d の `project_to_viewport()` で実際のソリッドを投影して作る。手描きの
-近似ではないので、図と CAD の形状はずれない。見える稜線は実線、隠れた稜線は破線。
+近似ではないので、図と部品の形状はずれない。見える稜線は実線、隠れた稜線は破線。
 
 **実形状モデルを作ったら部品ファイルの `shape:` に書く。** 書かないと直方体近似のまま
 描かれる。実形状の外形が `size` と食い違う場合（突起を含むなど）は、カタログが
@@ -202,5 +196,5 @@ google-chrome --headless --disable-gpu --hide-scrollbars \
 
 - **コネクタ開口が面に収まらない部品** — 面の指定と開口寸法の食い違い。図には枠を描かず
   位置だけ示し、仕様表に警告を出す
-- **`confidence: provisional` の部品** — 冒頭に一覧で出る。印刷・発注の前に実測して確定する
+- **`confidence: provisional` の部品** — 冒頭に一覧で出る。発注の前に実測して確定する
 - **どのプロジェクトからも使われていない部品** — 一覧の「使用プロジェクト」が空になる

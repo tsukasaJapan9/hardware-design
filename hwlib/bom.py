@@ -1,7 +1,7 @@
 """部品表（BOM）の読み込みと検証。
 
 bom.yaml を読み込み、寸法が確定していない部品があればエラーにする。
-これにより「寸法未確定のまま CAD 設計に進む」ことを機械的に防ぐ。
+これにより、寸法や出典の無い部品がリストに混ざることを機械的に防ぐ。
 
 部品は `use: <部品 id>` で部品ライブラリ（`parts/`、hwlib.library）を参照する。
 bom.yaml に書くのは「どう使うか」だけで、寸法はライブラリが持つ。同じ部品を
@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import yaml
-from build123d import Align, Box, Part, Pos
+from build123d import Align, Box, Part
 
 from hwlib.library import LibraryError, load_part
 
@@ -32,16 +32,13 @@ CATEGORIES = {
     "thermal": "放熱・通気（ヒートシンク、通気口）",
 }
 
-# 寸法の信頼度。この 3 つ以外は「未確定」とみなして設計に進ませない。
+# 寸法の信頼度。これ以外は「未確定」とみなしてエラーにする。
 VALID_CONFIDENCE = {
     "datasheet",  # データシート・製品ページに基づく
     "measured",   # ユーザがノギスで実測した
     "user_provided",  # ユーザが値を直接指定した
-    "provisional",  # 暫定値。骨格設計を進めるための仮値で、印刷・発注の前に実測して確定する
+    "provisional",  # 暫定値。発注の前に実測して確定する
 }
-
-# 印刷・発注に進んでよい（＝確定した）信頼度。provisional はここに含めない。
-CONFIRMED_CONFIDENCE = VALID_CONFIDENCE - {"provisional"}
 
 # 部品ライブラリだけが持てる項目。プロジェクトが上書きすると、同じ部品の寸法が
 # プロジェクトごとに散らばり、ライブラリ化した意味が無くなるためエラーにする。
@@ -55,7 +52,7 @@ PROJECT_FIELDS = {"use", "id", "category", "retention", "clearance", "geometric"
 
 
 class BomError(Exception):
-    """BOM の不備。設計に進んではいけない状態を表す。"""
+    """BOM の不備。"""
 
 
 @dataclass
@@ -92,13 +89,11 @@ class Component:
     connectors: list[Connector] = field(default_factory=list)
     clearance: float = 1.0
     note: str = ""
-    # CAD に配置して干渉を見る対象か。
-    # ネジやハーネスは部品表には必要だが、形状として配置する対象ではない場合がある。
-    # ただし配線が占める空間を確保したい場合は geometric: true にして体積を持たせる。
+    # 固定して使う部品か。ネジやケーブルは false にする。
+    # true の部品は retention（固定方法）の記入が必須になる。
     geometric: bool = True
     # 何でこの部品を固定するか（ネジ、ポケット、蓋で押さえる、両面テープ など）。
-    # 収まっていても固定されていなければ組み立てたことにならない。
-    # 干渉チェックは「箱の中で部品が浮いている」状態を素通りさせるため、宣言を必須にする。
+    # 固定に使うネジなどの部品が漏れないよう、記入を必須にする。
     retention: str = ""
     # 参照した部品ライブラリの id（parts/<library_id>.yaml）。直書きの部品では空。
     library_id: str = ""
@@ -110,18 +105,9 @@ class Component:
     def mock(self) -> Part:
         """部品の簡易ソリッド（外形の直方体）。
 
-        部品ローカル座標の原点は最小コーナー。配置側で Pos/Rot を掛けて使う。
+        カタログの図に使う。部品ローカル座標の原点は最小コーナー。
         """
         return Box(*self.size, align=(Align.MIN, Align.MIN, Align.MIN))
-
-    def mock_with_clearance(self) -> Part:
-        """周囲クリアランスを含めた占有領域。干渉チェックに使う。"""
-        c = self.clearance
-        w, d, h = self.size
-        return Pos(-c, -c, -c) * Box(
-            w + 2 * c, d + 2 * c, h + 2 * c, align=(Align.MIN, Align.MIN, Align.MIN)
-        )
-
 
 @dataclass
 class Bom:
@@ -130,6 +116,9 @@ class Bom:
     project: str
     components: list[Component]
     excluded: dict[str, str] = field(default_factory=dict)
+    # カタログの見出しと概要。省略時は project をそのまま見出しにする
+    title: str = ""
+    summary: str = ""
 
     def __getitem__(self, component_id: str) -> Component:
         for c in self.components:
@@ -142,13 +131,8 @@ class Bom:
         return {c.id for c in self.components}
 
     @property
-    def geometric_ids(self) -> set[str]:
-        """CAD に配置すべき部品の id。ネジなど形状を持たせない部品は含まない。"""
-        return {c.id for c in self.components if c.geometric}
-
-    @property
     def provisional(self) -> list[Component]:
-        """寸法が暫定（実測待ち）の部品。印刷・発注の前に確定させる必要がある。"""
+        """寸法が暫定（実測待ち）の部品。発注の前に確定させる必要がある。"""
         return [c for c in self.components if c.confidence == "provisional"]
 
     def by_category(self, category: str) -> list[Component]:
@@ -232,7 +216,7 @@ def component_from_dict(raw: dict) -> Component:
 def load_bom(path: str | Path) -> Bom:
     """bom.yaml を読み込み、検証する。
 
-    不備があれば BomError を送出し、設計に進ませない。
+    不備があれば BomError を送出する。
     """
     path = Path(path)
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
@@ -278,7 +262,7 @@ def load_bom(path: str | Path) -> Bom:
             problems.append(
                 f"{cid}: retention が未記入 — この部品を何で固定するかを書くこと"
                 "（例: 'M3 タッピングネジ x4'、'ポケットに収めて蓋で押さえる'、'両面テープ'）。"
-                "収まっていても固定されていなければ組み立てられない"
+                "ネジやケーブルなど固定対象でない部品は geometric: false にする"
             )
             continue
 
@@ -297,18 +281,23 @@ def load_bom(path: str | Path) -> Bom:
 
     if problems:
         raise BomError(
-            f"{path} に不備があります。設計（段階 4）に進めません:\n"
+            f"{path} に不備があります:\n"
             + "\n".join(f"  - {p}" for p in problems)
         )
 
-    bom = Bom(project=data.get("project", path.parent.name), components=components, excluded=excluded)
+    bom = Bom(
+        project=data.get("project", path.parent.name),
+        components=components,
+        excluded=excluded,
+        title=(data.get("title") or "").strip(),
+        summary=(data.get("summary") or "").strip(),
+    )
 
-    # 暫定寸法は骨格設計を止めないが、確定していないことを明示的に警告する。
-    # 印刷・発注の前に verify.assert_no_provisional() で確定を確認すること。
+    # 暫定寸法はエラーにしないが、確定していないことを明示的に警告する。
     if bom.provisional:
         warnings.warn(
             f"{path}: 寸法が暫定（provisional）の部品があります。"
-            "骨格設計は進められますが、印刷・発注の前に実測して確定すること: "
+            "発注の前に実測して確定すること: "
             + ", ".join(c.id for c in bom.provisional),
             stacklevel=2,
         )
