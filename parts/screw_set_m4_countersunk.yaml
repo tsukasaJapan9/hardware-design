@@ -1,0 +1,26 @@
+id: screw_set_m4_countersunk
+name: M4 皿頭小ネジ・ナット セット（250 個）
+category: fastener
+
+# 図に描く代表は M4 × 12。皿頭の長さは頭を含む全長
+size: [4.0, 4.0, 12.0]
+variants:
+  - {name: M4 皿頭小ネジ, lengths: [6, 10, 12, 16, 18, 20], count: 合計 150 本}
+  - {name: M4 ナット, count: 100 個}
+
+confidence: provisional
+source: https://www.amazon.co.jp/dp/B0B3J292CN
+shape: parts.screws:m4x12_countersunk
+shape_basis: 図は M4 × 12。頭の径 8.4 と高さ 2.7 は ISO 7046 の値（未計測）、ねじ山は模式
+design_notes:
+  - ナットで締める小ネジで、タッピングネジではない。樹脂の下穴に直接ねじ込まない
+  - 長さは頭を含む全長。頭を沈めるため、挟む部品に 90° の皿ざぐりを付ける。平らな面には頭が密着しない
+  - ネジの長さは、挟む厚み（頭の上面からナットの面まで）＋ ナットの厚み ＋ 1 mm 以上で選ぶ
+  - ナットは、締めるときに回らないように六角の穴（ナットポケット）で受ける
+  - インターフェース基板の取付穴（φ3.2）には通らない
+check:
+  - 頭の径と高さ、ナットの二面幅と厚み（規格では二面幅 7.0 mm、厚み 3.2 mm が一般的）
+  - 長さごとの本数
+note: >
+  炭素鋼、黒色、十字穴つき。収納ケース入り。ブランドは Zmbroll。
+  購入先: Amazon（B0B3J292CN）

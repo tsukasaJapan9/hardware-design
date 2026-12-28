@@ -1,0 +1,16 @@
+id: screw_m2x8_tapping_xl330
+name: M2 × 8 タッピングネジ（DYNAMIXEL XL330 付属、ケース用）
+category: fastener
+
+size: [2.0, 2.0, 8.0]
+
+confidence: datasheet
+source: https://robotis.us/products/dynamixel-xl330-m288-t
+shape: parts.screws:m2x8_tapping
+shape_basis: 呼び径と首下長さは登録値。頭は標準のなべ頭、ねじ山は模式
+design_notes:
+  - XL330 のホーンには使わない。ねじ込みの上限 3.0 mm を超えて、サーボ内部を壊すおそれがある
+check:
+  - 頭の径と高さ（図は標準のなべ頭を仮定）
+note: >
+  XL330 に 10 本付属するフレーム（ケース）固定用のネジ（公式の品名は PHS M2x8 TAP）。

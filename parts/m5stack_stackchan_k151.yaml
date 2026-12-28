@@ -1,0 +1,74 @@
+id: m5stack_stackchan_k151
+name: M5StackChan AI デスクトップロボット（スタックチャン）
+category: product
+
+# 公式寸法図より。幅 54 × 奥行き 61.5 × 高さ 70.5
+size: [54.0, 61.5, 70.5]
+# 丸穴の径・深さ・ピッチは、公式 STL（StackChan-MainBody / StackChan-Base）を計測した値。
+# 底面の穴の Y は、頭部の前面から台座の前端まで 1.4 mm（実測）を足した値
+screw_holes:
+  - label: A
+    name: 右側面の丸穴
+    face: "+x"
+    screw: ペグ差し込み（ネジ穴ではない）
+    spec: 入口が φ6.1 で深さ 1 mm、その奥が φ4.85 で深さ 5.9 mm。ピッチ 8 mm
+    dia: 4.85
+    basis: design
+    positions: [[42.6, 60.5], [34.6, 60.5], [26.6, 60.5]]
+  - label: B
+    name: 左側面の丸穴
+    face: "-x"
+    screw: ペグ差し込み（ネジ穴ではない）
+    spec: 入口が φ6.1 で深さ 1 mm、その奥が φ4.85 で深さ 5.9 mm。ピッチ 8 mm
+    dia: 4.85
+    basis: design
+    positions: [[42.6, 60.5], [34.6, 60.5], [26.6, 60.5]]
+  - label: C
+    name: 台座の底面の丸穴（ピッチ 32 x 48 mm）
+    face: "-z"
+    screw: ペグ差し込み（ネジ穴ではない）
+    spec: 入口が φ6.2 で深さ 1 mm、その奥が φ4.85 で深さ 6 mm。前後とも台座の端から 4.0 mm
+    dia: 4.85
+    basis: measured
+    positions: [[11.0, 5.4], [43.0, 5.4], [11.0, 53.4], [43.0, 53.4]]
+connectors:
+  - name: USB Type-C（頭部の左）
+    pos: [0.0, 8.15, 43.45]
+    size: [3.5, 9.1]
+    face: "-x"
+    basis: read
+    depth: 15.0
+  - name: Grove（頭部の左）
+    pos: [0.0, 9.15, 29.45]
+    size: [5.3, 10.3]
+    face: "-x"
+    basis: read
+    depth: 15.0
+  - name: Grove（上面の左）
+    pos: [16.05, 18.25, 70.5]
+    size: [10.3, 5.1]
+    face: "+z"
+    basis: read
+    depth: 15.0
+  - name: Grove（上面の右）
+    pos: [37.95, 18.25, 70.5]
+    size: [10.3, 5.1]
+    face: "+z"
+    basis: read
+    depth: 15.0
+
+confidence: datasheet
+source: https://docs.m5stack.com/ja/StackChan
+shape: parts.m5stack_stackchan:body
+shape_basis: 公式寸法図。数値の無い位置は図から読み取った（±0.3 mm 程度）
+design_notes:
+  - 側面と底面の丸穴はペグを差し込む穴で、ネジ穴ではない
+  - 外付けの部品は、首が動いたときに当たらない位置に付ける。動く範囲は未計測
+check:
+  - USB Type-C と Grove の位置と開口の大きさ。台座の背面にも USB Type-C があり、位置は未登録
+  - 首を振ったときに頭が動く範囲
+note: >
+  型番 K151、約 187 g。CoreS3 を組み込んだ完成品で、コントローラは付属しない。
+  サーボ 2 個（水平 360° 連続回転、垂直 90°）、550 mAh バッテリー、RGB LED 12 個、
+  赤外線送受信機、3 ゾーンタッチパネル、NFC を搭載。電源とデータ転送は USB Type-C。
+  購入先: スイッチサイエンス 11129（https://ssci.to/11129）

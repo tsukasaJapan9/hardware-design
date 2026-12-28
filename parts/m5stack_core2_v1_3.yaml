@@ -1,0 +1,64 @@
+id: m5stack_core2_v1_3
+name: M5Stack Core2 v1.3
+category: board
+
+# 公式寸法図より。角は R5
+size: [54.0, 54.0, 16.5]
+screw_holes:
+  - label: A
+    name: 背面の四隅の穴（固定には使わない）
+    face: "-z"
+    screw: 六角穴付き皿ボルト M3（製品ページの仕様欄）
+    spec: 図では φ3.2、皿の部分が φ6。中心は端から 5.0 mm、間隔 44 mm（±0.1 mm 程度）
+    dia: 3.2
+    basis: read
+    positions: [[5.0, 5.0], [49.0, 5.0], [5.0, 49.0], [49.0, 49.0]]
+# 端子とボタンは実測値（1 mm 単位）
+connectors:
+  - name: USB Type-C
+    pos: [0.0, 27.0, 9.0]
+    size: [10.0, 6.0]
+    face: "-x"
+    basis: measured
+    depth: 15.0
+  - name: Grove（HY2.0-4P）
+    pos: [0.0, 13.0, 7.5]
+    size: [12.0, 7.0]
+    face: "-x"
+    basis: measured
+    depth: 15.0
+  - name: 電源ボタン
+    pos: [0.0, 40.0, 8.0]
+    size: [10.0, 12.0]
+    face: "-x"
+    basis: measured
+    depth: 0.0
+  - name: microSD
+    pos: [20.5, 0.0, 8.5]
+    size: [13.0, 3.0]
+    face: "-y"
+    basis: measured
+    depth: 15.0
+  - name: リセットボタン
+    pos: [42.0, 0.0, 9.5]
+    size: [12.0, 9.0]
+    face: "-y"
+    basis: measured
+    depth: 0.0
+
+confidence: datasheet
+source: https://docs.m5stack.com/ja/core/core2_v1.3
+shape: parts.m5stack_core2:body
+shape_basis: 公式寸法図と実測。数値の無い位置は図から読み取った（±0.3 mm 程度）
+design_notes:
+  - はめ込みで固定する。背面のネジ穴を使ったネジ留めはしない
+  - はめ込んだまま、USB Type-C、Grove、microSD、電源ボタン、リセットボタンを使えるようにする
+  - 壁の開口は、本体の穴ではなくケーブルのプラグの外形に合わせる。端子の位置は 1 mm 単位の実測なので、その分の余裕を足す
+  - 取り外す方法（押し出す穴など）と、動いているときに抜けない工夫を入れる
+check:
+  - 端子とボタンの開口の大きさ。実測は公式図の読み取りより 1〜4 mm 大きく、まわりのくぼみを含む可能性がある
+note: >
+  型番 K010-V13、58.8 g。ESP32-D0WDQ6-V3、フラッシュ 16 MB、PSRAM 8 MB、500 mAh バッテリー内蔵。
+  2.0 インチのタッチ画面、6 軸 IMU（BMI270）、マイク、スピーカーを搭載。
+  端子は USB Type-C と Grove（HY2.0-4P）が各 1。入力は 5 V / 500 mA。
+  購入先: スイッチサイエンス 11050（https://ssci.to/11050）

@@ -1,169 +1,97 @@
-"""部品ライブラリ（parts/）の検証。
-
-守りたいのは「同じ部品の寸法が 1 か所にしかない」こと。
-プロジェクトが寸法を書き換えられてしまうとこれが崩れるため、機械的に禁止する。
-"""
-
-import textwrap
+"""部品データ（parts/*.yaml）の検証。"""
 
 import pytest
 
-from hwlib import library
-from hwlib.bom import BomError, load_bom
-from hwlib.library import LibraryError, all_parts, load_part, load_shape
+from hwlib.library import LibraryError, component_from_dict, load_parts, load_shape
 
-# ライブラリを参照する最小の BOM（全カテゴリを excluded で埋めてある）
-USING_LIBRARY = """
-project: test
-components:
-  - use: raspberry_pi_zero_2w
-    id: pi
-    retention: M2.6 タッピングネジ x4
-excluded:
-  sensor: なし
-  actuator: なし
-  power: なし
-  wiring: なし
-  display_ui: なし
-  fastener: なし
-  thermal: なし
-"""
+VALID = {
+    "id": "dummy", "name": "ダミー", "category": "board", "size": [1, 2, 3],
+    "confidence": "datasheet", "source": "https://example.com/datasheet.pdf",
+}
 
 
-def write(tmp_path, text):
-    path = tmp_path / "bom.yaml"
-    path.write_text(textwrap.dedent(text), encoding="utf-8")
-    return path
-
-
-# --- ライブラリそのもの ---
 def test_all_parts_load():
-    """parts/*.yaml が全部読めること。"""
-    parts = all_parts()
+    parts = load_parts()
     assert parts, "parts/ に部品が 1 つも無い"
-    for part_id, part in parts.items():
-        assert part["id"] == part_id
-        assert len(part["size"]) == 3 and all(v > 0 for v in part["size"])
-        assert part["confidence"], f"{part_id}: confidence が無い"
 
 
-def test_datasheet_confidence_needs_source():
-    """データシート由来と書くなら出典 URL があること。"""
-    for part_id, part in all_parts().items():
-        if part["confidence"] == "datasheet":
-            assert part.get("source"), f"{part_id}: confidence=datasheet なのに source が無い"
+def test_mock_matches_size():
+    size = component_from_dict(VALID).mock().bounding_box().size
+    assert (round(size.X), round(size.Y), round(size.Z)) == (1, 2, 3)
 
 
-def test_declared_shapes_resolve():
-    """shape: が実際に呼べる関数を指していること。"""
-    for part_id, part in all_parts().items():
-        if part.get("shape"):
-            assert load_shape(part["shape"])().volume > 0, f"{part_id}: shape が形状を返さない"
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        ({"size": []}, "size が未確定"),
+        ({"size": [1, 0, 3]}, "size が未確定"),
+        ({"category": "robot"}, "category"),
+        ({"confidence": "guess"}, "confidence"),
+        ({"source": ""}, "source"),
+        ({"name": ""}, "name"),
+        ({"shape": "parts.xl330:body"}, "shape_basis"),
+        ({"connectors": [{"name": "USB", "face": "-y"}]}, "basis"),
+        ({"connectors": [{"name": "USB", "face": "-y", "basis": "read"}]}, "check"),
+        ({"retention": "ネジ"}, "知らない項目"),
+    ],
+)
+def test_invalid_part_is_rejected(change, message):
+    with pytest.raises(LibraryError, match=message):
+        component_from_dict(VALID | change)
 
 
-def test_unknown_part_is_rejected():
-    with pytest.raises(LibraryError, match="ライブラリにありません"):
-        load_part("no_such_part")
-
-
-def test_unknown_part_suggests_close_name():
-    """打ち間違いには候補を出す。"""
-    with pytest.raises(LibraryError, match="dynamixel_xl330"):
-        load_part("dynamixel_xl33")
-
-
-def test_unknown_field_is_rejected(tmp_path, monkeypatch):
-    """部品ファイルに使い方（retention など）を書いたら弾く。"""
-    (tmp_path / "dummy.yaml").write_text(
-        "id: dummy\nname: ダミー\ncategory: board\nsize: [1, 1, 1]\n"
-        "confidence: user_provided\nretention: ネジ\n",
-        encoding="utf-8",
-    )
-    monkeypatch.setattr(library, "PARTS_DIR", tmp_path)
-    all_parts.cache_clear()
-    with pytest.raises(LibraryError, match="retention"):
-        all_parts()
-    all_parts.cache_clear()
-
-
-def test_id_must_match_filename(tmp_path, monkeypatch):
+def test_id_must_match_filename(tmp_path):
     (tmp_path / "dummy.yaml").write_text(
         "id: other\nname: ダミー\ncategory: board\nsize: [1, 1, 1]\nconfidence: user_provided\n",
         encoding="utf-8",
     )
-    monkeypatch.setattr(library, "PARTS_DIR", tmp_path)
-    all_parts.cache_clear()
     with pytest.raises(LibraryError, match="ファイル名"):
-        all_parts()
-    all_parts.cache_clear()
+        load_parts(tmp_path)
 
 
-# --- BOM からの参照 ---
-def test_use_resolves_dimensions(tmp_path):
-    """寸法・取付穴・コネクタ・出典がライブラリから入ること。"""
-    bom = load_bom(write(tmp_path, USING_LIBRARY))
-    pi = bom["pi"]
-    assert pi.size == (65.0, 30.0, 5.0)
-    assert len(pi.mount_holes) == 4
-    assert pi.hole_dia == 2.75
-    assert pi.connectors[0].name == "micro_usb_power"
-    assert pi.source.startswith("https://")
-    assert pi.library_id == "raspberry_pi_zero_2w"
+@pytest.mark.parametrize("part_id", sorted(load_parts()))
+def test_shape_matches_size(part_id):
+    """形状モデルの外形と、部品表に載せる寸法が一致すること。"""
+    component = load_parts()[part_id]
+    shape = load_shape(component.shape)()
+    assert shape.is_valid and len(shape.solids()) == 1
+    box = shape.bounding_box()
+    if component.category == "fastener":
+        assert -box.min.X == pytest.approx(component.size[2], abs=0.01)
+        return
+    # origin があるのは、端子などが寸法の外形より外へ出ている部品
+    expected = tuple(s + o for s, o in zip(component.size, component.origin))
+    assert (box.size.X, box.size.Y, box.size.Z) == pytest.approx(expected, abs=0.02)
 
 
-def test_id_defaults_to_part_id(tmp_path):
-    bom = load_bom(write(tmp_path, USING_LIBRARY.replace("    id: pi\n", "")))
-    assert bom["raspberry_pi_zero_2w"].library_id == "raspberry_pi_zero_2w"
+@pytest.mark.parametrize("part_id", sorted(k for k, c in load_parts().items() if c.screw_holes))
+def test_screw_holes_match_shape(part_id):
+    """部品表のネジ穴の座標・径と、形状モデルの穴が一致すること。
 
+    穴のある面の外側から内側へ進み、穴のすぐ外で材料に当たる深さを探す。
+    そこから 0.3 mm 奥で、穴の中は空、穴の外は材料であることを確かめる。
+    """
+    from build123d import Vector
 
-def test_overriding_dimensions_is_rejected(tmp_path):
-    """寸法をプロジェクト側で書き換えたらエラー。出所を 1 か所に保つ。"""
-    bad = USING_LIBRARY.replace("    id: pi\n", "    id: pi\n    size: [60.0, 30.0, 5.0]\n")
-    with pytest.raises(BomError, match="部品ライブラリだけが持つ項目"):
-        load_bom(write(tmp_path, bad))
+    component = load_parts()[part_id]
+    shape = load_shape(component.shape)()
+    low, high = shape.bounding_box().min, shape.bounding_box().max
+    origin = low + Vector(*component.origin)
+    for group in component.screw_holes:
+        axis = group.face[1].upper()
+        sign = 1 if group.face[0] == "+" else -1
+        u_axis, v_axis = {"Z": "XY", "X": "YZ", "Y": "XZ"}[axis]
+        start = getattr(high if sign > 0 else low, axis)
+        for u, v in group.positions:
+            def point(offset, depth):
+                values = {u_axis: getattr(origin, u_axis) + u + offset,
+                          v_axis: getattr(origin, v_axis) + v, axis: start - sign * depth}
+                return Vector(values["X"], values["Y"], values["Z"])
 
-
-def test_overriding_source_is_rejected(tmp_path):
-    bad = USING_LIBRARY.replace("    id: pi\n", "    id: pi\n    source: https://example.com\n")
-    with pytest.raises(BomError, match="部品ライブラリだけが持つ項目"):
-        load_bom(write(tmp_path, bad))
-
-
-def test_usage_fields_can_be_set(tmp_path):
-    """使い方（固定方法・クリアランス・カテゴリ・CAD 配置）は上書きできる。"""
-    text = USING_LIBRARY.replace(
-        "    retention: M2.6 タッピングネジ x4\n",
-        "    retention: 両面テープ\n    clearance: 3.0\n    category: display_ui\n",
-    ).replace("  display_ui: なし", "  board: 表示器として扱うため board は無し")
-    pi = load_bom(write(tmp_path, text))["pi"]
-    assert (pi.retention, pi.clearance, pi.category) == ("両面テープ", 3.0, "display_ui")
-
-
-def test_note_keeps_both_sides(tmp_path):
-    """note は部品の性質（ライブラリ）と設計上の判断（プロジェクト）の両方を残す。"""
-    text = USING_LIBRARY.replace(
-        "    retention: M2.6 タッピングネジ x4\n",
-        "    retention: M2.6 タッピングネジ x4\n    note: 蓋のリブで押さえる\n",
-    )
-    note = load_bom(write(tmp_path, text))["pi"].note
-    assert "蓋のリブで押さえる" in note
-    assert "ネジ穴ピッチ" in note, "ライブラリ側の note が落ちている"
-
-
-def test_unknown_usage_field_is_rejected(tmp_path):
-    bad = USING_LIBRARY.replace("    id: pi\n", "    id: pi\n    retensión: typo\n")
-    with pytest.raises(BomError, match="知らない項目"):
-        load_bom(write(tmp_path, bad))
-
-
-def test_missing_part_reports_which_bom(tmp_path):
-    bad = USING_LIBRARY.replace("use: raspberry_pi_zero_2w", "use: raspberry_pi_zero_3w")
-    with pytest.raises(BomError, match="raspberry_pi_zero_3w"):
-        load_bom(write(tmp_path, bad))
-
-
-def test_retention_still_required(tmp_path):
-    """ライブラリ参照でも、固定方法の記入は免除されない。"""
-    bad = USING_LIBRARY.replace("    retention: M2.6 タッピングネジ x4\n", "")
-    with pytest.raises(BomError, match="retention"):
-        load_bom(write(tmp_path, bad))
+            rims = (group.dia / 2 + 0.12, -group.dia / 2 - 0.12)
+            surface = next((d / 10 for d in range(1, 200)
+                            if all(shape.is_inside(point(rim, d / 10)) for rim in rims)), None)
+            where = f"{group.label} ({u}, {v})"
+            assert surface is not None, f"{where}: 穴のまわりに材料が無い"
+            for offset in (0.0, group.dia / 2 - 0.12, -group.dia / 2 + 0.12):
+                assert not shape.is_inside(point(offset, surface + 0.3)), f"{where}: 穴が無い"
