@@ -164,6 +164,15 @@ def spec_rows(component: Component, drawing: Drawing) -> str:
                      f'<span class="muted"> {esc(drawing.basis)}</span>'),
     ]
 
+    if component.variants:
+        items = "".join(
+            f"<li>{esc(v.name)}"
+            f"{': 長さ ' + ' / '.join(fmt(n) for n in v.lengths) + ' mm' if v.lengths else ''}"
+            f'<span class="muted">（{esc(v.count)}）</span></li>'
+            for v in component.variants
+        )
+        rows[0] = ("セットの内訳", f'<ul class="conn">{items}</ul>')
+
     # 図の外形が size の直方体と食い違う場合は、その差を明示する
     if drawing.outline and any(
         abs(a - b) > 0.05 for a, b in zip(drawing.outline, component.size)

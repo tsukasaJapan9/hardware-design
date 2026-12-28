@@ -47,6 +47,7 @@ source: https://github.com/kim-xps12/m5stack_board_dynamixel_ttl_rs3485
 shape: parts.bsky_xl330_board:body
 shape_basis: 公開 KiCad データの部品配置。部品の高さは概算、裏面のはんだの長さは実測
 design_notes:
+  - 手持ちの M3 皿頭小ネジ（screw_set_m3_countersunk）で留めるときは、皿ざぐりを付けた筐体側から通し、基板側をナットで締める
   - 基板の裏から上に 25 mm（ケーブルを挿した状態の実測）、下に 3 mm（はんだ）の空きが要る。合計 28 mm
   - 裏面のはんだが当たらないように、3 mm より高いスペーサで浮かせる
   - "J1（サーボ電源）の極性: サーボ用端子の J3・J4 を右に置いて見ると、右のピンがプラス（BAT）、左が GND。基板にも印字がある"

@@ -86,6 +86,8 @@ def test_every_part_is_listed_under_its_category():
         assert f'id="part--{part_id}"' in sections[component.category]
         for item in component.check:
             assert item in html, f"{part_id}: 要確認が載っていない"
+        for variant in component.variants:
+            assert variant.name in html, f"{part_id}: セットの内訳が載っていない"
         for item in component.design_notes:
             assert item in html, f"{part_id}: 設計上の注意が載っていない"
 

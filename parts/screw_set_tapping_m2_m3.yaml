@@ -1,0 +1,26 @@
+id: screw_set_tapping_m2_m3
+name: なべ頭タッピングネジ セット M2〜M3（500 本）
+category: fastener
+
+# 図に描く代表は M3 × 6。長さは頭の下から先端まで
+size: [3.0, 3.0, 6.0]
+variants:
+  - {name: M2, lengths: [3, 5, 6], count: 各 50 本}
+  - {name: M2.3, lengths: [5, 8, 10], count: 各 50 本}
+  - {name: M2.6, lengths: [6], count: 50 本}
+  - {name: M3, lengths: [4, 5, 6], count: 各 50 本}
+
+confidence: provisional
+source: https://www.amazon.co.jp/dp/B0DYRZVX63
+shape: parts.screws:m3x6_tapping
+shape_basis: 図は M3 × 6。頭の径 5.5 と高さ 2.0 は一般的ななべ頭の値（未計測）、ねじ山は模式
+design_notes:
+  - 樹脂に直接ねじ込む用途に使う。3D プリントの下穴は M2 φ1.6、M2.3 φ1.9、M2.6 φ2.1、M3 φ2.7 を初期値とし、試し刷りで決める
+  - M3 は最長 6 mm なので、2 mm の板を挟むとねじ込みは 4 mm で、目安の 6 mm（呼び径の 2 倍）に届かない。強度が要る場所には M2.3 × 8 か × 10 を使う
+  - XL330 のホーンに M2 を使うときは、ねじ込みを最大 3.0 mm に収める。M2 × 6 なら挟む部分の厚みを 3.0 mm 以上にする
+check:
+  - M2 の最短の長さ（3 mm か 4 mm か）。同じ内容とみられる別の出品では 4 mm
+  - 呼び径ごとの頭の径と高さ、ネジ部の太さ
+note: >
+  炭素鋼、黒色、十字穴つき。収納ケース入り。
+  購入先: Amazon（B0DYRZVX63）

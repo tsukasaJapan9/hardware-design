@@ -48,6 +48,7 @@ PART_FIELDS = {
     "name",        # 製品名・型番
     "category",    # CATEGORIES のキー
     "size",        # [幅 X, 奥行き Y, 高さ Z] mm
+    "variants",    # サイズ違いのセット品の内訳。size はその中の代表（図に描くもの）
     "origin",       # 座標の原点が外形の最小コーナーと違う場合、そこからのずれ
     "screw_holes",  # ネジ穴・取付穴。座標表と位置図を出す
     "connectors",
@@ -112,6 +113,15 @@ class ScrewHoles:
 
 
 @dataclass
+class Variant:
+    """セット品に入っている、同じ呼び径のまとまり。"""
+
+    name: str              # 呼び径と種類
+    lengths: list[float]   # 長さ mm。ナットなど長さの無いものは空
+    count: str             # 本数
+
+
+@dataclass
 class Component:
     """1 部品。size は (幅 X, 奥行き Y, 高さ Z) mm。"""
 
@@ -122,6 +132,7 @@ class Component:
     confidence: str
     source: str = ""
     origin: tuple[float, float, float] = (0.0, 0.0, 0.0)
+    variants: list[Variant] = field(default_factory=list)
     screw_holes: list[ScrewHoles] = field(default_factory=list)
     connectors: list[Connector] = field(default_factory=list)
     design_notes: list[str] = field(default_factory=list)
@@ -183,6 +194,10 @@ def component_from_dict(raw: dict[str, Any], where: str = "部品") -> Component
         confidence=raw["confidence"],
         source=raw.get("source", ""),
         origin=tuple(float(v) for v in raw.get("origin", (0, 0, 0))),
+        variants=[
+            Variant(v["name"], [float(n) for n in v.get("lengths", [])], v["count"])
+            for v in raw.get("variants", [])
+        ],
         screw_holes=[
             ScrewHoles(h["label"], h["name"], h["face"], h["screw"], h["spec"],
                        float(h["dia"]), h["basis"], [tuple(float(v) for v in p) for p in h["positions"]])

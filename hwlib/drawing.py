@@ -427,7 +427,7 @@ def hole_svg(
 def screw_svg(part: Part, nominal: float, length: float) -> str:
     """ネジの側面図と、頭側から見た右側面図。
 
-    part は軸 = X、首下の面が X=0、頭が +X のソリッド（parts/screws.py）。
+    part は軸 = X、首下の面（皿頭は頭の上面）が X=0 のソリッド（parts/screws.py）。
     """
     bbox = part.bounding_box()
     head_h, head_r = bbox.max.X, bbox.max.Z
@@ -455,7 +455,7 @@ def screw_svg(part: Part, nominal: float, length: float) -> str:
         f'x2="{neck + head_h * scale + 12:.2f}" y2="{axis_y:.2f}"/>',
         f'<line class="center" x1="{end_x:.2f}" y1="{top - 4:.2f}" x2="{end_x:.2f}" '
         f'y2="{base + 4:.2f}"/>',
-        _dim_horizontal(left, neck, base + 22, axis_y + shaft, f"L {_fmt(length)}（首下）"),
+        _dim_horizontal(left, neck, base + 22, axis_y + shaft, f"L {_fmt(length)}（{'首下' if head_h > 0.01 else '全長'}）"),
         _dim_vertical(axis_y - shaft, axis_y + shaft, left - 20, left, f"φ{_fmt(nominal)}"),
         _dim_vertical(top, base, end_x + head_r * scale + 30, end_x, f"φ{_fmt(2 * head_r)}"),
         f'<text class="viewlabel" x="{left:.2f}" y="{top - 7:.2f}">正面図</text>',

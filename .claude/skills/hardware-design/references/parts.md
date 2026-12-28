@@ -1,13 +1,15 @@
 # 部品データの書式
 
 `parts/<部品 id>.yaml` に 1 部品 1 ファイルで書く。ファイル名と `id` を一致させる。
-id は「メーカー_型番」（`dynamixel_xl330`）、ネジは仕様（`screw_m3x10_tapping`）を基本にする。
+id は「メーカー_型番」（`dynamixel_xl330`）、ネジは仕様（`screw_m2x4_6_tapping_xl330`）を基本にする。
 
 ```yaml
 id: maker_board_x1               # 以下は書式の例で、実在の部品ではない
 name: 基板 X1
 category: board
-size: [65.0, 30.0, 5.0]          # 幅 X, 奥行き Y, 高さ Z (mm)。ネジは [呼び径, 呼び径, 首下長さ]
+size: [65.0, 30.0, 5.0]          # 幅 X, 奥行き Y, 高さ Z (mm)。ネジは [呼び径, 呼び径, 長さ]。皿頭は全長、ほかは首下長さ
+variants:                        # サイズ違いのセット品だけに書く。size は図に描く代表のサイズ
+  - {name: M3 小ネジ, lengths: [6, 8, 10], count: 各 20 本}
 screw_holes:                     # ネジ穴・取付穴。座標表と位置図が出る
   - label: A                     # 図での記号（A1, A2, ...）
     name: 基板の取付穴
