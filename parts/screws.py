@@ -17,14 +17,15 @@ PAN_HEAD = {2.0: (3.5, 1.3, 2.0), 2.6: (4.5, 1.7, 2.6), 3.0: (5.5, 2.0, 3.0)}
 _MIN = (Align.CENTER, Align.CENTER, Align.MIN)
 
 
-def _pan(nominal: float, length: float, pitch: float, *, tapping: bool) -> Part:
-    head_d, head_h, slot = PAN_HEAD[nominal]
+def _pan(nominal: float, length: float, pitch: float,
+         head_size: tuple[float, float, float] | None = None) -> Part:
+    head_d, head_h, slot = head_size or PAN_HEAD[nominal]
     head = Cylinder(head_d / 2, head_h, align=_MIN)
     head = fillet(head.faces().sort_by(Axis.Z)[-1].edges(), head_h * 0.6)
 
     # ねじ部: 山と谷の円すい台を交互に積む。+Z が頭側
     r, root = nominal / 2, nominal / 2 - 0.3 * min(pitch, 0.8)
-    tip = nominal * 0.6 if tapping else 0.2
+    tip = nominal * 0.6
     turns = max(1, int((length - tip) / pitch))
     step = (length - tip) / turns
     screw = head
@@ -32,27 +33,32 @@ def _pan(nominal: float, length: float, pitch: float, *, tapping: bool) -> Part:
         z = -step * (i + 1)
         screw += Pos(0, 0, z) * Cone(root, r, step / 2, align=_MIN)
         screw += Pos(0, 0, z + step / 2) * Cone(r, root, step / 2, align=_MIN)
-    end = root * (0.45 if tapping else 0.85)
+    end = root * 0.45
     screw += Pos(0, 0, -length) * Cone(end, root, tip, align=_MIN)
     screw -= cross("z", 0, 0, slot, slot * 0.28, head_h * 0.35, head_h)
     return Rot(0, 90, 0) * screw
 
 
-def m2x6_pan() -> Part:
-    return _pan(2.0, 6.0, 0.4, tapping=False)
+def m2x4_6_tapping() -> Part:
+    """実測したネジ。太さ 1.8、頭の径 3.2、頭の高さ 1.2。"""
+    return _pan(1.8, 4.6, 0.8, head_size=(3.2, 1.2, 1.8))
 
 
 def m2x6_tapping() -> Part:
-    return _pan(2.0, 6.0, 0.8, tapping=True)
+    return _pan(2.0, 6.0, 0.8)
+
+
+def m2x8_tapping() -> Part:
+    return _pan(2.0, 8.0, 0.8)
 
 
 def m2_6x8_tapping() -> Part:
-    return _pan(2.6, 8.0, 0.9, tapping=True)
+    return _pan(2.6, 8.0, 0.9)
 
 
 def m3x10_tapping() -> Part:
-    return _pan(3.0, 10.0, 1.1, tapping=True)
+    return _pan(3.0, 10.0, 1.1)
 
 
 def m3x8_tapping() -> Part:
-    return _pan(3.0, 8.0, 1.1, tapping=True)
+    return _pan(3.0, 8.0, 1.1)

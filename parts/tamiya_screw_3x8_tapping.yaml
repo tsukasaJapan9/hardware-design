@@ -8,9 +8,7 @@ confidence: datasheet
 source: https://www.tamiya.com/japan/products/70145/index.html
 datasheet: datasheets/tamiya_70145/70145.pdf
 shape: parts.screws:m3x8_tapping
-shape_basis: 呼び径と首下長さは登録値。頭は標準のなべ頭、ねじ山は模式
-check:
-  - 頭の径と高さ（図は標準のなべ頭を仮定。ねじ山の外径 3.0 は実測済み）
+shape_basis: 呼び径と首下長さは登録値。頭の径 5.5 と高さ 2.0 は一般的ななべ頭の値（未計測）、ねじ山は模式
 note: >
   タミヤ 70145 に付属し、ホイールのウェブ（板厚 2.0）を貫通してハブにねじ込む。
   実測外径 3.0mm（2026-08-09、山の外どうし）。

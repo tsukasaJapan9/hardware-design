@@ -11,7 +11,7 @@ screw_holes:
     name: ケース正面（ホーン側）
     face: "+z"
     basis: drawing
-    screw: M2 タッピングネジ
+    screw: M2 × 4.6 タッピングネジ（XL330 付属、実測）
     spec: 表面から 3.5 mm まで φ2、その奥が φ1.6
     dia: 2.0
     positions: [[2.0, 32.0], [18.0, 32.0], [2.0, 2.0], [18.0, 2.0]]
@@ -19,7 +19,7 @@ screw_holes:
     name: ケース背面
     face: "-z"
     basis: drawing
-    screw: M2 タッピングネジ
+    screw: M2 × 4.6 タッピングネジ（XL330 付属、実測）
     spec: 表面から 4.5 mm まで φ2、その奥が φ1.6
     dia: 2.0
     positions: [[2.0, 32.0], [18.0, 32.0], [2.0, 2.0], [18.0, 2.0]]
@@ -27,7 +27,7 @@ screw_holes:
     name: 出力ホーン（P.C.D φ12、図の回転位置のとき）
     face: "+z"
     basis: drawing
-    screw: M2 タッピングネジ
+    screw: M2 × 4.6 タッピングネジ（XL330 付属、実測）
     spec: φ1.6、ねじ込み深さ 最大 3.0 mm
     dia: 1.6
     positions: [[10.0, 30.5], [16.0, 24.5], [10.0, 18.5], [4.0, 24.5]]
@@ -37,11 +37,13 @@ connectors:
     size: [8.8, 7.4]
     face: "-x"
     basis: read
+    depth: 7.0
   - name: DYNAMIXEL 通信・電源 3 ピン（右）
     pos: [20.0, 15.5, 4.3]
     size: [8.8, 7.4]
     face: "+x"
     basis: read
+    depth: 7.0
 
 confidence: datasheet
 source: https://emanual.robotis.com/docs/en/dxl/x/xl330-m288/
@@ -49,9 +51,13 @@ datasheet: datasheets/xl330/XL_XC-330.pdf
 shape: parts.xl330:body
 shape_basis: 公式図面と実測。ネジやコネクタの位置は図から読み取った（±0.2 mm 程度）
 check:
-  - ケースの穴 A・B の全体の深さ（図面にあるのは φ2 の部分の深さだけ）。使うネジの長さを決める前に測る
-  - コネクタの位置と、ケーブルを挿した状態で必要なすきま
+  - ケースの穴 A・B の深さが 8 mm 以上あるか。あれば、付属の M2 × 8 は挟む部品の厚みによらず底に当たらない
+  - コネクタの位置
 note: >
+  ケーブルを挿して曲げた状態で、側面から 7mm 出っ張る（2026-12-29 実測）。
+  使うネジは、手元の付属ネジ M2 × 4.6（screw_m2x4_6_tapping_xl330、頭の径 3.2mm、太さ 1.8mm）。
+  ホーンでは、挟む部品の厚みを 1.6mm 以上にする（ねじ込みは最大 3.0mm）。
+  ケースの穴 A・B では奥の φ1.6 にほとんど届かず、部品を挟む固定には長さが足りない見込み。
   M077・M288 共通ケース、18g/個。公式図面 X330 より:
   出力軸は W方向中央・H方向は上端から 9.5mm（箱の中央ではない）。
   ホーン穴 = 4xφ1.6・P.C.D φ12・M2タッピング、ねじ込み深さ DP3.0 Max。

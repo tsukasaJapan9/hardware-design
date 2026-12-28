@@ -26,10 +26,9 @@ confidence: datasheet
 source: https://www.feetechrc.com/6v-23kg-serial-bus-steering-gear_65522.html
 shape: parts.scs0009:body
 shape_basis: 製品ページの外形図
-check:
-  - 出力軸の M2 めねじの深さ
-  - ケースの幅（外形図は 23.3、仕様表は 23.2）と、ケーブルの出る位置
 note: >
   20T スプライン OD3.95、線長 150mm、1.25-4P コネクタ。
   ケース部は 23.2 x 12.1 x 25.25 mm。取付耳は底から 16.8〜18.4 mm の高さで、穴は 2-φ2。
   出力軸は左の取付穴から 8.55 mm、中心に M2 のネジ穴がある。
+  使う予定が少ないため実測は省略。未計測: 出力軸のめねじの深さ、ケーブルの出る位置、
+  ケースの幅（外形図は 23.3、仕様表は 23.2）。

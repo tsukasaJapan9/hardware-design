@@ -14,6 +14,7 @@ from build123d import Part
 from parts._solid import box, cylinder
 
 PCB_T = 1.6
+SOLDER = 3.0      # 裏面のはんだの出っ張り（2026-12-29 実測）
 MOUNT_HOLES = [(5.0, 5.0), (45.0, 5.0), (5.0, 15.0), (45.0, 15.0)]
 
 
@@ -64,4 +65,9 @@ def body() -> Part:
         parts.append(_box(cx - 0.8, cx + 0.8, cy - 0.4, cy + 0.4, 0.5))
     for cx, cy in ((156.718, 123.09), (154.94, 123.09), (160.401, 124.865), (153.4, 124.8)):
         parts.append(_box(cx - 0.4, cx + 0.4, cy - 0.8, cy + 0.8, 0.5))
+    # 裏面に出るコネクタの足とはんだ（長さ 3 mm は実測、太さは仮の値）
+    pins = [(x, 113.30) for x in (141.30, 143.30, 145.30, 147.30)]
+    pins += [(x, 115.01) for x in (154.01, 156.51)]
+    pins += [(x, y) for y in (113.39, 119.48) for x in (163.05, 165.55, 168.05)]
+    parts += [cylinder("z", x - 130, 130 - y, 0.6, -SOLDER, 0) for x, y in pins]
     return board + parts
