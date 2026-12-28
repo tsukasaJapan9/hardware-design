@@ -14,7 +14,7 @@ from build123d import Part
 from parts._solid import box, cylinder
 
 PCB_T = 1.6
-SOLDER = 3.0      # 裏面のはんだの出っ張り（2026-12-29 実測）
+SOLDER = 3.0      # 裏面のはんだの出っ張り（実測）
 MOUNT_HOLES = [(5.0, 5.0), (45.0, 5.0), (5.0, 15.0), (45.0, 15.0)]
 
 

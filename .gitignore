@@ -2,7 +2,3 @@
 __pycache__/
 *.pyc
 .pytest_cache/
-out/
-
-# スタックチャンの公式STL（手元の取得物。リポジトリには含めない）
-projects/stackchan/stl/

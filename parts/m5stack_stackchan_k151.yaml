@@ -5,7 +5,7 @@ category: product
 # 公式寸法図より。幅 54 × 奥行き 61.5 × 高さ 70.5
 size: [54.0, 61.5, 70.5]
 # 丸穴の径・深さ・ピッチは、公式 STL（StackChan-MainBody / StackChan-Base）を計測した値。
-# 底面の穴の Y は、頭部の前面から台座の前端まで 1.4 mm（2026-12-29 実測）を足した値
+# 底面の穴の Y は、頭部の前面から台座の前端まで 1.4 mm（実測）を足した値
 screw_holes:
   - label: A
     name: 右側面の丸穴
