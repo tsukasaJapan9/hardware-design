@@ -1,0 +1,15 @@
+id: xl330_tamiya_hub
+name: XL330 → タミヤホイール 変換ハブ（3D プリント）
+category: mechanical
+
+# 外径 37.8、全高 10.0（本体 7.5 ＋ 芯出しスカート 2.5）
+size: [37.8, 37.8, 10.0]
+mount_holes: []
+hole_dia: 0.0
+
+confidence: design
+shape: parts.xl330_tamiya_hub:body
+note: >
+  DYNAMIXEL XL330 の出力ホーンとタミヤ 70145 のホイールをつなぐ自作部品。
+  ホーン側は M2×6 なべ小ねじ 4 本（P.C.D φ12）、ホイール側は 3×8mm タッピングビス 3 本（PCD20）で留める。
+  ホイール側の下穴は φ2.7。φ2.4 では印刷時の縮みでビスが入らなかった。

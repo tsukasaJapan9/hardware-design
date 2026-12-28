@@ -1,6 +1,6 @@
 id: tamiya_narrow_tire_70145
 name: タミヤ No.145 ナロータイヤセット (Item 70145)
-category: actuator
+category: mechanical
 
 # 組立説明図の寸法図より: タイヤ外径 58 x 幅 16 mm
 size: [58.0, 58.0, 16.0]
