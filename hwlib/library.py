@@ -52,6 +52,9 @@ PART_FIELDS = {
     "origin",       # 座標の原点が外形の最小コーナーと違う場合、そこからのずれ
     "screw_holes",  # ネジ穴・取付穴。座標表と位置図を出す
     "connectors",
+    "weight",      # 1 個の重量 g（セット品は書かない）
+    "weight_basis",  # weight の根拠。WEIGHT_BASIS のキー
+    "stock",       # 手持ちの数。セット品はセットの数。数えていなければ STOCK_MANY
     "confidence",  # CONFIDENCE のキー
     "source",      # 出典 URL
     "datasheet",   # datasheets/ 配下に保存した図面の実体（任意）
@@ -69,6 +72,16 @@ BASIS = {
     "design": "設計データ",
     "measured": "実測",
     "read": "図から読み取り",   # 設計にそのまま使えない。要確認として表示する
+}
+
+# 手持ちの数を数えていないが十分にあるとき、stock に書く値
+STOCK_MANY = "多数"
+
+# 重量の根拠
+WEIGHT_BASIS = {
+    "datasheet": "公称値",
+    "measured": "実測",
+    "design": "設計値",
 }
 
 FACES = ("+x", "-x", "+y", "-y", "+z", "-z")
@@ -141,6 +154,9 @@ class Component:
     shape: str = ""
     shape_basis: str = ""
     datasheet: str = ""
+    weight: float | None = None   # 1 個の重量 g
+    weight_basis: str = ""        # WEIGHT_BASIS のキー
+    stock: int | str | None = None  # 手持ちの数か STOCK_MANY。None は未記入
 
     def mock(self) -> Part:
         """外形の直方体。原点は最小コーナー。"""
@@ -173,6 +189,22 @@ def component_from_dict(raw: dict[str, Any], where: str = "部品") -> Component
         raise LibraryError(f"{where}: confidence=datasheet なら source（出典 URL）が必要")
     if raw.get("shape") and not raw.get("shape_basis"):
         raise LibraryError(f"{where}: shape があるなら shape_basis（形の根拠）が必要")
+
+    weight = raw.get("weight")
+    if weight is not None:
+        if not isinstance(weight, (int, float)) or weight <= 0:
+            raise LibraryError(f"{where}: weight は正の数（g）で書く")
+        if raw.get("weight_basis") not in WEIGHT_BASIS:
+            raise LibraryError(
+                f"{where}: weight があるなら weight_basis が必要 — {sorted(WEIGHT_BASIS)}"
+            )
+    elif raw.get("weight_basis"):
+        raise LibraryError(f"{where}: weight_basis があるのに weight が無い")
+    stock = raw.get("stock")
+    if stock is not None and stock != STOCK_MANY and (
+        not isinstance(stock, int) or isinstance(stock, bool) or stock < 0
+    ):
+        raise LibraryError(f"{where}: stock は 0 以上の整数か「{STOCK_MANY}」で書く")
 
     for item in [*raw.get("screw_holes", []), *raw.get("connectors", [])]:
         if item.get("face") not in FACES or item.get("basis") not in BASIS:
@@ -214,6 +246,9 @@ def component_from_dict(raw: dict[str, Any], where: str = "部品") -> Component
         shape=raw.get("shape", ""),
         shape_basis=raw.get("shape_basis", ""),
         datasheet=raw.get("datasheet", ""),
+        weight=float(weight) if weight is not None else None,
+        weight_basis=raw.get("weight_basis", ""),
+        stock=stock,
     )
 
 

@@ -4,6 +4,7 @@ category: fastener
 
 size: [2.0, 2.0, 8.0]
 
+stock: 多数
 confidence: datasheet
 source: https://robotis.us/products/dynamixel-xl330-m288-t
 shape: parts.screws:m2x8_tapping

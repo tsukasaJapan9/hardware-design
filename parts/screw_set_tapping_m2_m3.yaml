@@ -10,6 +10,7 @@ variants:
   - {name: M2.6, lengths: [6], count: 50 本}
   - {name: M3, lengths: [4, 5, 6], count: 各 50 本}
 
+stock: 多数
 confidence: provisional
 source: https://www.amazon.co.jp/dp/B0DYRZVX63
 shape: parts.screws:m3x6_tapping

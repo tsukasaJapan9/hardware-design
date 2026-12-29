@@ -6,6 +6,7 @@ category: fastener
 # 頭の高さ 1.2（全長 5.8 − 4.6）
 size: [1.8, 1.8, 4.6]
 
+stock: 多数
 confidence: measured
 shape: parts.screws:m2x4_6_tapping
 shape_basis: 首下長さ、ネジ部の太さ、頭の径と高さは実測値。十字穴とねじ山は模式

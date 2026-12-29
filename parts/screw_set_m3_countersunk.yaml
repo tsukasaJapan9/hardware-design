@@ -8,6 +8,7 @@ variants:
   - {name: M3 皿頭小ネジ, lengths: [5, 6, 8, 10, 12, 14, 16, 18, 20], count: 合計 180 本}
   - {name: M3 六角ナット, count: 160 個}
 
+stock: 多数
 confidence: provisional
 source: https://www.amazon.co.jp/dp/B09SCV6HL5
 shape: parts.screws:m3x10_countersunk

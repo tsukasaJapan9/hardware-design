@@ -57,6 +57,9 @@ connectors:
     basis: read
     depth: 15.0
 
+weight: 186.5
+weight_basis: measured
+stock: 1
 confidence: datasheet
 source: https://docs.m5stack.com/ja/StackChan
 shape: parts.m5stack_stackchan:body
@@ -68,7 +71,7 @@ check:
   - USB Type-C と Grove の位置と開口の大きさ。台座の背面にも USB Type-C があり、位置は未登録
   - 首を振ったときに頭が動く範囲
 note: >
-  型番 K151、約 187 g。CoreS3 を組み込んだ完成品で、コントローラは付属しない。
+  型番 K151。公称の重量は約 187 g。CoreS3 を組み込んだ完成品で、コントローラは付属しない。
   サーボ 2 個（水平 360° 連続回転、垂直 90°）、550 mAh バッテリー、RGB LED 12 個、
   赤外線送受信機、3 ゾーンタッチパネル、NFC を搭載。電源とデータ転送は USB Type-C。
   購入先: スイッチサイエンス 11129（https://ssci.to/11129）

@@ -33,6 +33,13 @@ def test_mock_matches_size():
         ({"connectors": [{"name": "USB", "face": "-y"}]}, "basis"),
         ({"connectors": [{"name": "USB", "face": "-y", "basis": "read"}]}, "check"),
         ({"retention": "ネジ"}, "知らない項目"),
+        ({"weight": 10}, "weight_basis"),
+        ({"weight": 0, "weight_basis": "measured"}, "weight"),
+        ({"weight_basis": "measured"}, "weight が無い"),
+        ({"stock": -1}, "stock"),
+        ({"stock": 1.5}, "stock"),
+        ({"stock": "たくさん"}, "stock"),
+
     ],
 )
 def test_invalid_part_is_rejected(change, message):

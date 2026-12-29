@@ -4,6 +4,7 @@ category: fastener
 
 size: [3.0, 3.0, 8.0]
 
+stock: 多数
 confidence: datasheet
 source: https://www.tamiya.com/japan/products/70145/index.html
 datasheet: datasheets/tamiya_70145/70145.pdf

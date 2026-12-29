@@ -5,13 +5,16 @@ category: power
 # ケーブルとコネクタを含まない外形
 size: [56.5, 51.0, 16.2]
 
+weight: 72.2
+weight_basis: measured
+stock: 2
 confidence: user_provided
 source: https://www.amazon.co.jp/dp/B0H1WSLMK5
 shape: parts.nimh_pack:body
 shape_basis: 外形は登録値。電池 4 本の横並びとフィルムの形は一般的なパックを仮定
 design_notes:
   - 周囲に 2 mm 以上のすきまを取る。ネジの先や角が電池に当たらないようにする
-  - 重量は 72.2 g（実測）。重心への影響が大きいので、位置を先に決める
+  - 重心への影響が大きいので、位置を先に決める
   - リード線（赤・黒、長さ 73 mm）は 51 mm の辺の端から出る。インターフェース基板の J1 まで届く位置に置く
   - コネクタは J1 にそのまま挿さり、赤い線がプラス（BAT）側に来る（現物で確認）。延長や中継をするときは極性を確かめ直す
   - 充電のために外せるようにする

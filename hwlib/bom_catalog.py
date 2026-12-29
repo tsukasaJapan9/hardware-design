@@ -22,7 +22,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from hwlib.drawing import Mark, hole_svg, screw_svg, three_view_svg
-from hwlib.library import BASIS, CATEGORIES, CONFIDENCE, Component, Connector, load_parts, load_shape
+from hwlib.library import BASIS, CATEGORIES, CONFIDENCE, WEIGHT_BASIS, Component, Connector, load_parts, load_shape
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_OUT = ROOT / "docs" / "bom_catalog.html"
@@ -125,6 +125,22 @@ def confidence_badge(component: Component) -> str:
     return f'<span class="badge {tone}">{CONFIDENCE_LABEL[component.confidence]}</span>'
 
 
+def weight_text(component: Component) -> str:
+    """1 個の重量。未記入は「—」。"""
+    if component.weight is None:
+        return "—"
+    return f"{fmt(component.weight)} g"
+
+
+def stock_text(component: Component) -> str:
+    """手持ちの数。セット品はセット数。未記入は「—」。"""
+    if component.stock is None:
+        return "—"
+    if isinstance(component.stock, str):
+        return component.stock
+    return f"{component.stock} {'セット' if component.variants else '個'}"
+
+
 def basis_badge(basis: str) -> str:
     if basis == "read":
         return '<span class="badge warn">要確認・読み取り値</span>'
@@ -160,6 +176,13 @@ def spec_rows(component: Component, drawing: Drawing) -> str:
             f'{confidence_badge(component)}'
             f'<span class="muted"> {esc(CONFIDENCE[component.confidence])}</span>',
         ),
+        (
+            "重量",
+            f"{weight_text(component)}"
+            + (f'<span class="muted">（{WEIGHT_BASIS[component.weight_basis]}、1 個あたり）</span>'
+               if component.weight is not None else ""),
+        ),
+        ("手持ち", stock_text(component)),
         ("図の種別", f'<span class="badge kind">{drawing.kind}</span>'
                      f'<span class="muted"> {esc(drawing.basis)}</span>'),
     ]
@@ -287,6 +310,8 @@ def category_html(category: str, components: list[Component]) -> str:
             f'<tr><td><a href="#part--{esc(c.id)}">{esc(c.name)}</a></td>'
             f"<td><code>{esc(c.id)}</code></td>"
             f'<td class="num-cell">{fmt(w)} × {fmt(d)} × {fmt(h)}</td>'
+            f'<td class="num-cell">{weight_text(c)}</td>'
+            f'<td class="num-cell">{stock_text(c)}</td>'
             f"<td>{confidence_badge(c)}</td>"
             f'<td>{f'<span class="badge warn">{len(c.check)} 件</span>' if c.check else "—"}</td></tr>'
         )
@@ -296,7 +321,7 @@ def category_html(category: str, components: list[Component]) -> str:
   <div class="scroll">
   <table class="list">
     <thead><tr><th>部品名</th><th>部品 id</th>
-    <th>W × D × H [mm]</th><th>寸法の信頼度</th><th>要確認</th></tr></thead>
+    <th>W × D × H [mm]</th><th>重量</th><th>手持ち</th><th>寸法の信頼度</th><th>要確認</th></tr></thead>
     <tbody>{"".join(rows)}</tbody>
   </table>
   </div>

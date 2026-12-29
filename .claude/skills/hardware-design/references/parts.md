@@ -26,6 +26,9 @@ connectors:
     face: "-y"
     basis: read
     depth: 15.0                  # ケーブル挿抜に必要な空間
+weight: 12.5                     # 1 個の重量 g。セット品とネジは書かなくてよい
+weight_basis: measured           # 重量の根拠（下の表）。weight があれば必須
+stock: 2                         # 手持ちの数。セット品はセットの数。数えていなければ「多数」。未記入は「—」と表示
 confidence: datasheet
 source: https://...              # datasheet なら必須
 datasheet: datasheets/maker/board_x1.pdf   # 保存した図面（任意）
@@ -66,6 +69,20 @@ HTML はこの順に並ぶ。部品の無いカテゴリは表示しない。追
 | `user_provided` | ユーザが直接指定した |
 | `design` | 自作部品の設計寸法 |
 | `provisional` | 仮値。発注の前に実測して確定する |
+
+## 重量と手持ちの数
+
+`weight` は 1 個の重量（g）。根拠を `weight_basis` に書く。
+
+| `weight_basis` | 意味 |
+|---|---|
+| `datasheet` | メーカーの公称値 |
+| `measured` | はかりで実測 |
+| `design` | 自作部品の設計値（体積と材料の密度から計算） |
+
+重量は `note` や `design_notes` に重ねて書かない。
+`stock` は手持ちの数。セット品はセットの数で、中身の本数は `variants` に書く。
+数えていないが十分にあるもの（ネジなど）は `stock: 多数` と書く。
 
 ## 穴・コネクタの座標と「要確認」
 
