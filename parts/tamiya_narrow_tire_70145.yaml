@@ -14,6 +14,9 @@ screw_holes:
     basis: drawing
     positions: [[29.0, 39.0], [20.34, 24.0], [37.66, 24.0]]
 
+weight: 20.3
+weight_basis: measured
+stock: 4
 confidence: datasheet
 source: https://www.tamiya.com/japan/products/70145/index.html
 datasheet: datasheets/tamiya_70145/70145.pdf
@@ -25,7 +28,7 @@ design_notes:
 check:
   - 位置決めピンの小穴（φ1.5 が 3 個）の角度。使う場合だけ測る
 note: >
-  ソリッドゴムタイヤ+樹脂ホイール2本組、~15g/輪(要実測)。
+  ソリッドゴムタイヤ+樹脂ホイール2本組。重量と手持ちの数は 1 輪（タイヤとホイール）単位。手持ちは 2 セット。
   外径58/幅16は図面で確定。フランジ外径 42、ハブ取付穴は 3 点・PCD20。
   ハブ取付穴の径は 3.0（実測）。
   ハブB1(六角軸/圧入)・B2(丸軸/3mmナット)付属。

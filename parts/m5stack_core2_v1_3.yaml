@@ -46,6 +46,9 @@ connectors:
     basis: measured
     depth: 0.0
 
+weight: 52.5
+weight_basis: measured
+stock: 1
 confidence: datasheet
 source: https://docs.m5stack.com/ja/core/core2_v1.3
 shape: parts.m5stack_core2:body
@@ -58,7 +61,7 @@ design_notes:
 check:
   - 端子とボタンの開口の大きさ。実測は公式図の読み取りより 1〜4 mm 大きく、まわりのくぼみを含む可能性がある
 note: >
-  型番 K010-V13、58.8 g。ESP32-D0WDQ6-V3、フラッシュ 16 MB、PSRAM 8 MB、500 mAh バッテリー内蔵。
+  型番 K010-V13。公称の重量は 58.8 g。ESP32-D0WDQ6-V3、フラッシュ 16 MB、PSRAM 8 MB、500 mAh バッテリー内蔵。
   2.0 インチのタッチ画面、6 軸 IMU（BMI270）、マイク、スピーカーを搭載。
   端子は USB Type-C と Grove（HY2.0-4P）が各 1。入力は 5 V / 500 mA。
   購入先: スイッチサイエンス 11050（https://ssci.to/11050）

@@ -45,6 +45,9 @@ connectors:
     basis: read
     depth: 7.0
 
+weight: 20.0
+weight_basis: measured
+stock: 5
 confidence: datasheet
 source: https://emanual.robotis.com/docs/en/dxl/x/xl330-m288/
 datasheet: datasheets/xl330/XL_XC-330.pdf
@@ -60,7 +63,8 @@ check:
   - ケースの穴 A・B の深さが 8 mm 以上あるか。あれば、付属の M2 × 8 は挟む部品の厚みによらず底に当たらない
   - コネクタの位置
 note: >
-  M077・M288 共通ケース、18g/個。
+  M077・M288 共通ケース。手持ちは M288-T が 3 個、M077-T が 2 個。
+  重量は 1 g 単位の実測で、公称は 18 g。
   ホーン穴は 4xφ1.6・P.C.D φ12・M2タッピング（公式図面 X330）。
   奥行き 26mm の内訳はケース 23mm とホーン 3mm。ネジ穴の座標は、ホーンを手前・出力軸を
   上にして見たケースの左下の角が原点。背面の B も同じ向きの座標なので、背面から見ると左右が逆になる。

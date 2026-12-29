@@ -22,6 +22,7 @@ screw_holes:
     basis: drawing
     positions: [[10.55, 6.05]]
 
+stock: 1
 confidence: datasheet
 source: https://www.feetechrc.com/6v-23kg-serial-bus-steering-gear_65522.html
 shape: parts.scs0009:body
