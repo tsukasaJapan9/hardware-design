@@ -1,0 +1,28 @@
+id: bearing_6701zz
+name: 深溝玉軸受 6701ZZ（12 × 18 × 4、両側シールド）
+category: mechanical
+
+# 内径 12 は size に出ないので、外形は [外径, 外径, 幅]。内径と面取りは note に書く
+size: [18.0, 18.0, 4.0]
+
+weight: 3.0
+weight_basis: datasheet
+confidence: datasheet
+source: https://www.jtekt.co.jp/products/bearing/en/p/detail/?pno=6701+ZZX
+shape: parts.bearings:b6701zz
+shape_basis: 外径・内径・幅・面取りは公式値。内輪と外輪の境目は取付寸法から決めた模式で、シールドの凹みは仮の値
+design_notes:
+  - 軸の段やスペーサは、内輪だけに当てる。当たる部分の外径は φ13.1〜13.8 mm（NTN の取付寸法）にする
+  - ハウジングの段は、外輪だけに当てる。段の内径は φ16.4 mm 以下で、内輪とシールドには触れない大きさにする
+  - 軸とハウジングの隅の丸みは 0.2 mm 以下にする。大きいと、軸受が段に密着しない
+  - ネジで締めるときは内輪だけを挟む。内輪と外輪を同時に挟むと回転が重くなる
+  - 圧入するときは、押し込む側の輪だけを押す。シールドは押さない
+  - 3D プリントの軸と穴は、寸法を少しずつ変えた試験片で、はめ合いを決めてから本番を印刷する
+check:
+  - 購入した現物の内径・外径・幅（ノギスで 0.1 mm 単位）。登録値はメーカーの公称値で、購入品のメーカーは未定
+note: >
+  内径 12 mm、外径 18 mm、幅 4 mm、面取りの最小 0.2 mm。
+  寸法は JTEKT（Koyo）6701 ZZX と NTN 6701ZZ のカタログで一致する。
+  基本動定格荷重は JTEKT が 1.15 kN、NTN が 0.93 kN。基本静定格荷重はどちらも 0.53 kN。
+  質量は JTEKT の参考値で、NTN のカタログでは 2.6 g。
+  NTN のカタログ: https://www.ntnglobal.com/en/products/catalog/pdf/8701E.pdf
